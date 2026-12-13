@@ -13,7 +13,9 @@ import java.io.Serializable
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
+import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.annotations.Nationalized
+import org.hibernate.type.SqlTypes
 import pl.ambit.calculations.domain.carbonus.CarCode
 
 // Encje na TABELACH schematu hr (i dbo.calendar). Domena ich nie zna - mapowanie w repozytoriach.
@@ -107,10 +109,10 @@ class PayrollMonthLogEntity(
 class CarBonusMonthEntity(
     @Id @Column(name = "month_start") var monthStart: LocalDate,
     @Id @Column(name = "employee_id") var employeeId: Int,
-    @Column(name = "project_days", nullable = false) var projectDays: Int,
-    @Column(name = "own_car_days", nullable = false) var ownCarDays: Int,
-    @Column(name = "company_car_days", nullable = false) var companyCarDays: Int,
-    @Column(name = "no_car_days", nullable = false) var noCarDays: Int,
+    @JdbcTypeCode(SqlTypes.SMALLINT) @Column(name = "project_days", nullable = false) var projectDays: Int,
+    @JdbcTypeCode(SqlTypes.SMALLINT) @Column(name = "own_car_days", nullable = false) var ownCarDays: Int,
+    @JdbcTypeCode(SqlTypes.SMALLINT) @Column(name = "company_car_days", nullable = false) var companyCarDays: Int,
+    @JdbcTypeCode(SqlTypes.SMALLINT) @Column(name = "no_car_days", nullable = false) var noCarDays: Int,
     @Column(name = "bonus_eur", nullable = false, precision = 9, scale = 2) var bonusEur: BigDecimal,
     @Column(name = "deduction_eur", nullable = false, precision = 9, scale = 2) var deductionEur: BigDecimal,
     @Column(name = "total_eur", nullable = false, precision = 9, scale = 2) var totalEur: BigDecimal,

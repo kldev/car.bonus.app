@@ -184,6 +184,15 @@ class CarBonusApiTest {
         problem(given().get("/api/car-bonus/listopad"), 400, "month.invalid")
     }
 
+    @Test
+    @Order(10)
+    fun `lista pracownikow do wyboru we froncie`() {
+        given().get("/api/employees")
+            .then().statusCode(200)
+            .body("fullName", contains("Anna", "Bartek", "Celina", "Darek"))
+            .body("id", contains(1, 2, 3, 4))
+    }
+
     private fun problem(response: io.restassured.response.Response, status: Int, code: String) {
         response.then().statusCode(status)
             .contentType("application/problem+json")

@@ -12,7 +12,9 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
 import org.hibernate.annotations.Immutable
+import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.annotations.Nationalized
+import org.hibernate.type.SqlTypes
 import pl.ambit.calculations.domain.carbonus.CarCode
 import pl.ambit.calculations.infrastructure.persistence.DayKey
 import pl.ambit.calculations.infrastructure.persistence.MonthEmployeeKey
@@ -42,10 +44,10 @@ class CarBonusMonthListView(
     @Id @Column(name = "month_start") var monthStart: LocalDate,
     @Id @Column(name = "employee_id") var employeeId: Int,
     @Nationalized @Column(name = "full_name") var fullName: String,
-    @Column(name = "project_days") var projectDays: Int,
-    @Column(name = "own_car_days") var ownCarDays: Int,
-    @Column(name = "company_car_days") var companyCarDays: Int,
-    @Column(name = "no_car_days") var noCarDays: Int,
+    @JdbcTypeCode(SqlTypes.SMALLINT) @Column(name = "project_days") var projectDays: Int,
+    @JdbcTypeCode(SqlTypes.SMALLINT) @Column(name = "own_car_days") var ownCarDays: Int,
+    @JdbcTypeCode(SqlTypes.SMALLINT) @Column(name = "company_car_days") var companyCarDays: Int,
+    @JdbcTypeCode(SqlTypes.SMALLINT) @Column(name = "no_car_days") var noCarDays: Int,
     @Column(name = "bonus_eur") var bonusEur: BigDecimal,
     @Column(name = "deduction_eur") var deductionEur: BigDecimal,
     @Column(name = "total_eur") var totalEur: BigDecimal,
