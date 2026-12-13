@@ -18,7 +18,7 @@ const statusLabel: Record<Status, string> = { closed: 'zamknięty', calculated: 
 
 function StatusMark({ status, className }: { status: Status; className?: string }) {
   if (status === 'closed') return <LockIcon aria-hidden className={cn('size-3 text-muted-foreground', className)} />
-  if (status === 'calculated') return <span aria-hidden className={cn('size-1.5 rounded-full bg-emerald-500', className)} />
+  if (status === 'calculated') return <span aria-hidden className={cn('size-1.5 rounded-full bg-bonus', className)} />
   return null
 }
 
@@ -102,7 +102,7 @@ export function MonthPicker({
                   className={cn(
                     'relative flex h-12 flex-col items-center justify-center gap-0.5 rounded-md text-sm capitalize transition-colors outline-none',
                     'focus-visible:ring-3 focus-visible:ring-ring/50',
-                    isSelected ? 'bg-primary text-primary-foreground' : 'hover:bg-muted',
+                    isSelected ? 'bg-primary text-primary-foreground' : 'hover:bg-accent',
                     !isSelected && key === today && 'ring-1 ring-primary/40',
                   )}
                 >

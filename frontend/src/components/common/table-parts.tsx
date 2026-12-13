@@ -13,7 +13,7 @@ export function NumHead({ className, children, title }: { className?: string; ch
 
 /** Komórka liczbowa: do prawej, cyfry równej szerokości (kolumny kwot się wyrównują). */
 export function NumCell({ className, children }: { className?: string; children: ReactNode }) {
-  return <TableCell className={cn('text-right tabular-nums', className)}>{children}</TableCell>
+  return <TableCell className={cn('text-right font-mono text-[0.8125rem] tabular-nums', className)}>{children}</TableCell>
 }
 
 /** Wiersz "brak danych" na całą szerokość tabeli. */
@@ -60,7 +60,7 @@ export function SelectableRow({
       data-state={selected ? 'selected' : undefined}
       onClick={onSelect}
       onKeyDown={onKeyDown}
-      className={cn('cursor-pointer outline-none focus-visible:bg-muted/70', className)}
+      className={cn('cursor-pointer outline-none focus-visible:bg-accent focus-visible:shadow-[inset_0_0_0_2px_var(--ring)]', className)}
     >
       {children}
     </TableRow>

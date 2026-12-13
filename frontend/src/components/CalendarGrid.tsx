@@ -157,8 +157,8 @@ function DayButton({
         'focus-visible:ring-3 focus-visible:ring-ring/50',
         weekend && 'text-muted-foreground',
         outside && 'text-muted-foreground/50',
-        !selected && !disabled && 'hover:bg-muted',
-        isToday(date) && !selected && 'font-semibold text-primary after:absolute after:bottom-1 after:size-1 after:rounded-full after:bg-primary',
+        !selected && !disabled && 'hover:bg-accent',
+        isToday(date) && !selected && 'font-semibold text-primary after:absolute after:bottom-1 after:size-1 after:rounded-full after:bg-signal',
         selected && 'bg-primary font-semibold text-primary-foreground',
         disabled && 'cursor-not-allowed text-muted-foreground/40 line-through decoration-muted-foreground/40',
       )}

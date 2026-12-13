@@ -1,23 +1,42 @@
-import { CarIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useAppData } from '@/app/app-data'
 import { MonthPicker } from '@/components/MonthPicker'
+import { monthName } from '@/lib/format'
 
-/** Nazwa aplikacji i wybór miesiąca (ze stanem miesięcy: przeliczony / zamknięty). */
-export function AppHeader({ month, onMonthChange }: { month: string; onMonthChange: (month: string) => void }) {
+/** Zdjęcie w tle pasa (public/stock/header.jpg); bez pliku zostaje sam gradient. */
+const photo = '/stock/header.jpg'
+
+/**
+ * Ciemny pas nagłówka: zdjęcie drogi przyciemnione gradientem, nazwa i zasada wyliczenia,
+ * wybór miesiąca, a na dole zakładki ([tabs]).
+ */
+export function AppHeader({ month, onMonthChange, tabs }: { month: string; onMonthChange: (month: string) => void; tabs: ReactNode }) {
   const { payrollMonths } = useAppData()
   return (
-    <header className="border-b bg-background">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4">
-        <div className="flex items-center gap-3">
-          <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <CarIcon className="size-5" />
+    <header
+      className="relative isolate overflow-hidden bg-ink bg-cover bg-center text-ink-foreground"
+      style={{
+        backgroundImage: `linear-gradient(100deg, var(--ink) 0%, color-mix(in oklch, var(--ink) 88%, transparent) 45%, color-mix(in oklch, var(--ink) 45%, transparent) 100%), url(${photo})`,
+      }}
+    >
+      <div className="mx-auto max-w-6xl px-6">
+        <div className="flex flex-wrap items-end justify-between gap-6 pt-8 pb-7">
+          <div className="max-w-xl">
+            <p className="flex items-center gap-2 font-mono text-[0.6875rem] tracking-[0.18em] text-signal uppercase">
+              <span className="inline-block h-0.5 w-6 bg-signal" aria-hidden />
+              Rozliczenie · {monthName(month)}
+            </p>
+            <h1 className="mt-3 font-heading text-4xl leading-[1.05] font-semibold tracking-tight sm:text-5xl">Bonus za auto</h1>
+            <p className="mt-3 text-sm text-ink-foreground/70">
+              Za każdy dzień roboczy na projekcie: <span className="text-ink-foreground">+ za prywatne auto</span>,{' '}
+              <span className="text-ink-foreground">− za służbowe</span>.
+            </p>
           </div>
-          <div>
-            <h1 className="font-heading text-lg leading-tight font-semibold">Bonus za auto</h1>
-            <p className="text-xs text-muted-foreground">+ za prywatne auto, − za służbowe, za każdy dzień na projekcie</p>
+          <div className="text-foreground">
+            <MonthPicker value={month} onChange={onMonthChange} months={payrollMonths} />
           </div>
         </div>
-        <MonthPicker value={month} onChange={onMonthChange} months={payrollMonths} />
+        <div className="border-t border-ink-foreground/15">{tabs}</div>
       </div>
     </header>
   )
