@@ -1,0 +1,13 @@
+# Końce linii: LF w repo i w katalogu roboczym (gradlew, Dockerfile, skrypty muszą działać w kontenerach Linux).
+* text=auto eol=lf
+
+# Skrypty Windows zostają z CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binaria
+*.jar binary
+*.png binary
+*.jpg binary
+*.ico binary

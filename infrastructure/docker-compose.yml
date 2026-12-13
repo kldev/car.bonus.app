@@ -1,0 +1,42 @@
+# Lokalna baza dla `quarkus dev`. Uruchomienie z katalogu głównego repo:
+#   docker compose -f infrastructure/docker-compose.yml up -d
+# Zmienne: infrastructure/.env (skopiuj z .env-sample).
+name: calculations
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?ustaw MSSQL_SA_PASSWORD w infrastructure/.env}
+    ports:
+      - "127.0.0.1:${DB_PORT:-14330}:1433"
+    volumes:
+      - db-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -b -Q 'SELECT 1' -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  # Jednorazowo: zakłada bazę, jeśli jej nie ma. Schemat i dane robi Flyway przy starcie aplikacji.
+  db-init:
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?ustaw MSSQL_SA_PASSWORD w infrastructure/.env}
+      DB_NAME: ${DB_NAME:-calculations}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        /opt/mssql-tools18/bin/sqlcmd -S db -U sa -P "$$MSSQL_SA_PASSWORD" -C -b
+        -Q "IF DB_ID(N'$$DB_NAME') IS NULL CREATE DATABASE [$$DB_NAME];"
+    restart: "no"
+
+volumes:
+  db-data:
