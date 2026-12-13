@@ -1,14 +1,12 @@
-import { useState, type FormEvent } from 'react'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { useState } from 'react'
+import { DialogForm, FormDialog } from '@/components/common/FormDialog'
+import { Field } from '@/components/common/Field'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { showError } from '@/lib/format'
+import { useAction } from '@/hooks/useAction'
 
-/** Zmiana jednej nazwy (pracownika, projektu). [initial] null = okno zamknięte. */
+/** Zmiana jednej nazwy (pracownika, projektu). [initial] null = okno zamknięte; przy błędzie okno zostaje otwarte. */
 export function NameDialog({
   title,
-  description,
   label,
   initial,
   maxLength = 200,
@@ -16,7 +14,6 @@ export function NameDialog({
   onClose,
 }: {
   title: string
-  description?: string
   label: string
   initial: string | null
   maxLength?: number
@@ -24,20 +21,14 @@ export function NameDialog({
   onClose: () => void
 }) {
   return (
-    <Dialog open={initial !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
-        {/* key: formularz od nowa przy każdym otwarciu, z bieżącą nazwą */}
-        {initial !== null && (
-          <NameForm key={initial} {...{ title, description, label, initial, maxLength, onSave, onClose }} />
-        )}
-      </DialogContent>
-    </Dialog>
+    <FormDialog open={initial !== null} onClose={onClose}>
+      <NameForm title={title} label={label} initial={initial ?? ''} maxLength={maxLength} onSave={onSave} onClose={onClose} />
+    </FormDialog>
   )
 }
 
 function NameForm({
   title,
-  description,
   label,
   initial,
   maxLength,
@@ -45,7 +36,6 @@ function NameForm({
   onClose,
 }: {
   title: string
-  description?: string
   label: string
   initial: string
   maxLength: number
@@ -53,39 +43,20 @@ function NameForm({
   onClose: () => void
 }) {
   const [value, setValue] = useState(initial)
-  const [busy, setBusy] = useState(false)
-
-  async function submit(event: FormEvent) {
-    event.preventDefault()
-    setBusy(true)
-    try {
-      await onSave(value.trim())
-      onClose()
-    } catch (error) {
-      showError(error) // okno zostaje otwarte z wpisaną wartością
-    } finally {
-      setBusy(false)
-    }
-  }
+  const { busy, run } = useAction()
+  const trimmed = value.trim()
 
   return (
-    <form onSubmit={submit} className="contents">
-      <DialogHeader>
-        <DialogTitle>{title}</DialogTitle>
-        {description && <DialogDescription>{description}</DialogDescription>}
-      </DialogHeader>
-      <div className="space-y-2">
-        <Label htmlFor="name-dialog-value">{label}</Label>
+    <DialogForm
+      title={title}
+      busy={busy}
+      canSubmit={trimmed !== '' && trimmed !== initial}
+      onCancel={onClose}
+      onSubmit={() => void run(() => onSave(trimmed), 'Zapisano', onClose)}
+    >
+      <Field label={label} htmlFor="name-dialog-value">
         <Input id="name-dialog-value" autoFocus maxLength={maxLength} value={value} onChange={(e) => setValue(e.target.value)} />
-      </div>
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={onClose}>
-          Anuluj
-        </Button>
-        <Button type="submit" disabled={busy || !value.trim() || value.trim() === initial}>
-          Zapisz
-        </Button>
-      </DialogFooter>
-    </form>
+      </Field>
+    </DialogForm>
   )
 }
