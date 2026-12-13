@@ -1,6 +1,6 @@
 # Lokalna baza dla `quarkus dev`. Uruchomienie z katalogu głównego repo:
 #   docker compose -f infrastructure/docker-compose.yml up -d
-# Zmienne: infrastructure/.env (skopiuj z .env-sample).
+# Zmienne: infrastructure/.env (opcjonalny, wzór w .env-sample). Bez niego działają wartości domyślne poniżej.
 name: calculations
 
 services:
@@ -9,7 +9,7 @@ services:
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_PID: Developer
-      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?ustaw MSSQL_SA_PASSWORD w infrastructure/.env}
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-LocalDev_Calc2026}
     ports:
       - "127.0.0.1:${DB_PORT:-14330}:1433"
     volumes:
@@ -28,7 +28,7 @@ services:
       db:
         condition: service_healthy
     environment:
-      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?ustaw MSSQL_SA_PASSWORD w infrastructure/.env}
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-LocalDev_Calc2026}
       DB_NAME: ${DB_NAME:-calculations}
     entrypoint:
       - /bin/sh
