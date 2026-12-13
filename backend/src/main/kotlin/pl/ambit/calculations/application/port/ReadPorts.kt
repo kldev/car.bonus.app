@@ -23,6 +23,46 @@ interface CarStatusQueries {
     fun periods(employeeId: Int): List<CarStatusPeriodItem>
 }
 
+interface EmployeeQueries {
+    fun list(): List<EmployeeItem>
+
+    fun find(employeeId: Int): EmployeeItem?
+}
+
+interface ProjectQueries {
+    fun list(): List<ProjectItem>
+
+    fun find(code: String): ProjectItem?
+}
+
+interface AssignmentQueries {
+    /** Filtry opcjonalne; kolejność: pracownik, początek. */
+    fun list(employeeId: Int?, projectCode: String?): List<AssignmentItem>
+
+    fun find(id: Int): AssignmentItem?
+}
+
+data class EmployeeItem(val id: Int, val fullName: String, val assignmentCount: Int, val activeAssignmentCount: Int)
+
+data class ProjectItem(
+    val code: String,
+    val name: String,
+    val employeeCount: Int,
+    val activeEmployeeCount: Int,
+    val createdAt: LocalDateTime,
+    val createdBy: String,
+)
+
+data class AssignmentItem(
+    val id: Int,
+    val employeeId: Int,
+    val fullName: String,
+    val projectCode: String,
+    val projectName: String,
+    val startDate: LocalDate,
+    val endDate: LocalDate?,
+)
+
 data class CarBonusMonthItem(
     val month: YearMonth,
     val employeeId: Int,

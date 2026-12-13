@@ -93,3 +93,38 @@ class PayrollMonthLogListView(
     @Nationalized @Column(name = "acted_by") var actedBy: String,
     @Nationalized @Column(name = "detail") var detail: String?,
 )
+
+@Entity
+@Immutable
+@Table(schema = "hr", name = "employees_list")
+class EmployeeListView(
+    @Id @Column(name = "id") var id: Int,
+    @Nationalized @Column(name = "full_name") var fullName: String,
+    @Column(name = "assignment_count") var assignmentCount: Int,
+    @Column(name = "active_assignment_count") var activeAssignmentCount: Int,
+)
+
+@Entity
+@Immutable
+@Table(schema = "hr", name = "projects_list")
+class ProjectListView(
+    @Id @Column(name = "code") var code: String,
+    @Nationalized @Column(name = "name") var name: String,
+    @Column(name = "created_at") var createdAt: LocalDateTime,
+    @Nationalized @Column(name = "created_by") var createdBy: String,
+    @Column(name = "employee_count") var employeeCount: Int,
+    @Column(name = "active_employee_count") var activeEmployeeCount: Int,
+)
+
+@Entity
+@Immutable
+@Table(schema = "hr", name = "assignments_list")
+class AssignmentListView(
+    @Id @Column(name = "id") var id: Int,
+    @Column(name = "employee_id") var employeeId: Int,
+    @Nationalized @Column(name = "full_name") var fullName: String,
+    @Column(name = "project_code") var projectCode: String,
+    @Nationalized @Column(name = "project_name") var projectName: String,
+    @Column(name = "start_date") var startDate: LocalDate,
+    @Column(name = "end_date") var endDate: LocalDate?,
+)

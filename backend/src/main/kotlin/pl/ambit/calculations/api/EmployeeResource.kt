@@ -1,33 +1,54 @@
 package pl.ambit.calculations.api
 
-import jakarta.enterprise.context.ApplicationScoped
-import jakarta.persistence.Column
-import jakarta.persistence.Entity
-import jakarta.persistence.EntityManager
-import jakarta.persistence.Id
-import jakarta.persistence.Table
+import jakarta.ws.rs.DELETE
 import jakarta.ws.rs.GET
+import jakarta.ws.rs.POST
+import jakarta.ws.rs.PUT
 import jakarta.ws.rs.Path
-import org.hibernate.annotations.Immutable
-import org.hibernate.annotations.Nationalized
+import jakarta.ws.rs.PathParam
+import jakarta.ws.rs.core.Response
+import java.net.URI
+import pl.ambit.calculations.application.port.EmployeeItem
+import pl.ambit.calculations.application.port.EmployeeQueries
+import pl.ambit.calculations.application.staff.EmployeeHandlers
+import pl.ambit.calculations.domain.NotFoundException
+import pl.ambit.calculations.domain.Problem
 
-data class EmployeeItem(val id: Int, val fullName: String)
+/** Pole nullable: brak w JSON-ie to błąd walidacji domeny (400 z kodem), nie błąd deserializacji. */
+data class EmployeeRequest(val fullName: String? = null)
 
-@Entity
-@Immutable
-@Table(schema = "hr", name = "employees_list")
-class EmployeeListView(
-    @Id @Column(name = "id") var id: Int,
-    @Nationalized @Column(name = "full_name") var fullName: String,
-)
-
-/** Słownik pracowników do list wyboru. Handler i port pominięte, bo to sam odczyt słownika z widoku. */
+/** Pracownicy: lista z liczbą przypisań, dodanie, zmiana imienia i nazwiska, usunięcie (tylko bez historii). */
 @Path("/api/employees")
-@ApplicationScoped
-class EmployeeResource(private val em: EntityManager) {
+class EmployeeResource(
+    private val handlers: EmployeeHandlers,
+    private val queries: EmployeeQueries,
+) {
     @GET
-    fun list(): List<EmployeeItem> =
-        em.createQuery("select e from EmployeeListView e order by e.fullName, e.id", EmployeeListView::class.java)
-            .resultList
-            .map { EmployeeItem(it.id, it.fullName) }
+    fun list(): List<EmployeeItem> = queries.list()
+
+    @GET
+    @Path("/{id}")
+    fun get(@PathParam("id") id: Int): EmployeeItem = find(id)
+
+    /** 201 z nowym pracownikiem i nagłówkiem Location. */
+    @POST
+    fun create(request: EmployeeRequest?): Response {
+        val id = handlers.create(request?.fullName)
+        return Response.created(URI.create("/api/employees/$id")).entity(find(id)).build()
+    }
+
+    @PUT
+    @Path("/{id}")
+    fun rename(@PathParam("id") id: Int, request: EmployeeRequest?): EmployeeItem {
+        handlers.rename(id, request?.fullName)
+        return find(id)
+    }
+
+    /** 204; 409 employee.in_use, gdy pracownik ma przypisania, stany auta albo wyniki. */
+    @DELETE
+    @Path("/{id}")
+    fun delete(@PathParam("id") id: Int) = handlers.delete(id)
+
+    private fun find(id: Int) =
+        queries.find(id) ?: throw NotFoundException(Problem("employee.not_found", "#/employeeId", "Brak pracownika $id."))
 }

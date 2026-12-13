@@ -40,8 +40,21 @@ class CalendarDayEntity(
 @Entity
 @Table(schema = "hr", name = "employees")
 class EmployeeEntity(
-    @Id @Column(name = "id") var id: Int,
     @Nationalized @Column(name = "full_name", nullable = false) var fullName: String,
+) {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id")
+    var id: Int? = null
+}
+
+@Entity
+@Table(schema = "hr", name = "projects")
+class ProjectEntity(
+    @Id @Column(name = "code") var code: String,
+    @Nationalized @Column(name = "name", nullable = false) var name: String,
+    @Column(name = "created_at", nullable = false) var createdAt: LocalDateTime,
+    @Nationalized @Column(name = "created_by", nullable = false) var createdBy: String,
 )
 
 @Entity

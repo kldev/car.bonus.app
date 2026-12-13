@@ -7,7 +7,10 @@ import java.time.YearMonth
 import pl.ambit.calculations.domain.carbonus.CarBonusInput
 import pl.ambit.calculations.domain.carbonus.CarBonusResult
 import pl.ambit.calculations.domain.carbonus.CarStatusChange
+import pl.ambit.calculations.domain.carbonus.Assignment
 import pl.ambit.calculations.domain.payroll.PayrollMonth
+import pl.ambit.calculations.domain.staff.Project
+import pl.ambit.calculations.domain.staff.StoredAssignment
 
 /** Dane wejściowe wyliczenia: kalendarz miesiąca, przypisania, okresy auta (widok) i stawki. */
 interface CarBonusInputs {
@@ -59,4 +62,43 @@ interface CarStatusChanges {
 
 interface Employees {
     fun exists(employeeId: Int): Boolean
+
+    /** Zwraca id nowego pracownika. */
+    fun create(fullName: String): Int
+
+    /** false = nie ma takiego pracownika. */
+    fun rename(employeeId: Int, fullName: String): Boolean
+
+    /** Ma przypisania, zmiany stanu auta albo wyniki. */
+    fun isUsed(employeeId: Int): Boolean
+
+    fun delete(employeeId: Int): Boolean
+}
+
+interface Projects {
+    fun exists(code: String): Boolean
+
+    fun create(project: Project, by: String, at: Instant)
+
+    /** false = nie ma takiego projektu. */
+    fun rename(code: String, name: String): Boolean
+
+    fun isUsed(code: String): Boolean
+
+    fun delete(code: String): Boolean
+}
+
+interface Assignments {
+    /** Pod blokadą wiersza (zmiana i usunięcie). */
+    fun lock(id: Int): StoredAssignment?
+
+    /** Przypisania pracownika do projektu (do sprawdzenia nakładania się okresów). */
+    fun of(employeeId: Int, projectCode: String): List<StoredAssignment>
+
+    /** Zwraca id nowego przypisania. */
+    fun create(assignment: Assignment): Int
+
+    fun update(id: Int, assignment: Assignment)
+
+    fun delete(id: Int)
 }

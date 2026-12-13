@@ -7,6 +7,7 @@ import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
+import pl.ambit.calculations.application.port.Assignments
 import pl.ambit.calculations.application.port.CarBonusInputs
 import pl.ambit.calculations.application.port.CarBonusResults
 import pl.ambit.calculations.application.port.CarStatusChanges
@@ -14,6 +15,7 @@ import pl.ambit.calculations.application.port.Employees
 import pl.ambit.calculations.application.port.MonthSummary
 import pl.ambit.calculations.application.port.PayrollMonthAction
 import pl.ambit.calculations.application.port.PayrollMonths
+import pl.ambit.calculations.application.port.Projects
 import pl.ambit.calculations.domain.carbonus.Assignment
 import pl.ambit.calculations.domain.carbonus.CalendarDay
 import pl.ambit.calculations.domain.carbonus.CarBonusInput
@@ -22,6 +24,8 @@ import pl.ambit.calculations.domain.carbonus.CarRate
 import pl.ambit.calculations.domain.carbonus.CarStatusChange
 import pl.ambit.calculations.domain.carbonus.CarStatusPeriod
 import pl.ambit.calculations.domain.payroll.PayrollMonth
+import pl.ambit.calculations.domain.staff.Project
+import pl.ambit.calculations.domain.staff.StoredAssignment
 import pl.ambit.calculations.infrastructure.fromUtcColumn
 import pl.ambit.calculations.infrastructure.query.CarStatusPeriodView
 import pl.ambit.calculations.infrastructure.toUtcColumn
@@ -186,4 +190,83 @@ class JpaCarStatusChanges(private val em: EntityManager) : CarStatusChanges {
 @ApplicationScoped
 class JpaEmployees(private val em: EntityManager) : Employees {
     override fun exists(employeeId: Int): Boolean = em.find(EmployeeEntity::class.java, employeeId) != null
+
+    override fun create(fullName: String): Int {
+        val entity = EmployeeEntity(fullName)
+        em.persist(entity)
+        em.flush() // IDENTITY: id nadaje baza przy INSERT
+        return checkNotNull(entity.id) { "IDENTITY did not assign an employee id" }
+    }
+
+    override fun rename(employeeId: Int, fullName: String): Boolean {
+        val entity = em.find(EmployeeEntity::class.java, employeeId) ?: return false
+        entity.fullName = fullName
+        return true
+    }
+
+    override fun isUsed(employeeId: Int): Boolean =
+        listOf(
+            "select count(a) from AssignmentEntity a where a.employeeId = :id",
+            "select count(c) from CarStatusChangeEntity c where c.employeeId = :id",
+            "select count(m) from CarBonusMonthEntity m where m.employeeId = :id",
+        ).any { em.createQuery(it, Long::class.javaObjectType).setParameter("id", employeeId).singleResult > 0 }
+
+    override fun delete(employeeId: Int): Boolean =
+        em.createStatement("delete from EmployeeEntity e where e.id = :id").setParameter("id", employeeId).execute() > 0
+}
+
+@ApplicationScoped
+class JpaProjects(private val em: EntityManager) : Projects {
+    override fun exists(code: String): Boolean = em.find(ProjectEntity::class.java, code) != null
+
+    override fun create(project: Project, by: String, at: Instant) {
+        em.persist(ProjectEntity(project.code, project.name, at.toUtcColumn(), by))
+    }
+
+    override fun rename(code: String, name: String): Boolean {
+        val entity = em.find(ProjectEntity::class.java, code) ?: return false
+        entity.name = name
+        return true
+    }
+
+    override fun isUsed(code: String): Boolean =
+        em.createQuery("select count(a) from AssignmentEntity a where a.projectCode = :code", Long::class.javaObjectType)
+            .setParameter("code", code).singleResult > 0
+
+    override fun delete(code: String): Boolean =
+        em.createStatement("delete from ProjectEntity p where p.code = :code").setParameter("code", code).execute() > 0
+}
+
+@ApplicationScoped
+class JpaAssignments(private val em: EntityManager) : Assignments {
+    override fun lock(id: Int): StoredAssignment? =
+        em.find(AssignmentEntity::class.java, id, LockModeType.PESSIMISTIC_WRITE)?.toStored()
+
+    override fun of(employeeId: Int, projectCode: String): List<StoredAssignment> =
+        em.createQuery(
+            "select a from AssignmentEntity a where a.employeeId = :employeeId and a.projectCode = :code order by a.startDate",
+            AssignmentEntity::class.java,
+        ).setParameter("employeeId", employeeId).setParameter("code", projectCode).resultList.map { it.toStored() }
+
+    override fun create(assignment: Assignment): Int {
+        val entity = AssignmentEntity(assignment.employeeId, assignment.projectCode, assignment.startDate, assignment.endDate)
+        em.persist(entity)
+        em.flush() // IDENTITY: id nadaje baza przy INSERT
+        return checkNotNull(entity.id) { "IDENTITY did not assign an assignment id" }
+    }
+
+    override fun update(id: Int, assignment: Assignment) {
+        val entity = checkNotNull(em.find(AssignmentEntity::class.java, id)) { "Assignment $id not found" }
+        entity.employeeId = assignment.employeeId
+        entity.projectCode = assignment.projectCode
+        entity.startDate = assignment.startDate
+        entity.endDate = assignment.endDate
+    }
+
+    override fun delete(id: Int) {
+        em.createStatement("delete from AssignmentEntity a where a.id = :id").setParameter("id", id).execute()
+    }
+
+    private fun AssignmentEntity.toStored() =
+        StoredAssignment(checkNotNull(id) { "Stored assignment without id" }, Assignment(employeeId, projectCode, startDate, endDate))
 }

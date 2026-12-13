@@ -3,14 +3,20 @@ package pl.ambit.calculations.infrastructure.query
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.persistence.EntityManager
 import java.time.YearMonth
+import pl.ambit.calculations.application.port.AssignmentItem
+import pl.ambit.calculations.application.port.AssignmentQueries
 import pl.ambit.calculations.application.port.CarBonusDayItem
 import pl.ambit.calculations.application.port.CarBonusMonthItem
 import pl.ambit.calculations.application.port.CarBonusQueries
 import pl.ambit.calculations.application.port.CarStatusPeriodItem
 import pl.ambit.calculations.application.port.CarStatusQueries
+import pl.ambit.calculations.application.port.EmployeeItem
+import pl.ambit.calculations.application.port.EmployeeQueries
 import pl.ambit.calculations.application.port.PayrollMonthItem
 import pl.ambit.calculations.application.port.PayrollMonthLogItem
 import pl.ambit.calculations.application.port.PayrollMonthQueries
+import pl.ambit.calculations.application.port.ProjectItem
+import pl.ambit.calculations.application.port.ProjectQueries
 
 @ApplicationScoped
 class JpaCarBonusQueries(private val em: EntityManager) : CarBonusQueries {
@@ -73,4 +79,51 @@ class JpaCarStatusQueries(private val em: EntityManager) : CarStatusQueries {
             .setParameter("employeeId", employeeId)
             .resultList
             .map { CarStatusPeriodItem(it.carCode, it.plateNo, it.validFrom, it.validTo) }
+}
+
+@ApplicationScoped
+class JpaEmployeeQueries(private val em: EntityManager) : EmployeeQueries {
+
+    override fun list(): List<EmployeeItem> =
+        em.createQuery("select e from EmployeeListView e order by e.fullName, e.id", EmployeeListView::class.java)
+            .resultList.map { it.toItem() }
+
+    override fun find(employeeId: Int): EmployeeItem? = em.find(EmployeeListView::class.java, employeeId)?.toItem()
+
+    private fun EmployeeListView.toItem() = EmployeeItem(id, fullName, assignmentCount, activeAssignmentCount)
+}
+
+@ApplicationScoped
+class JpaProjectQueries(private val em: EntityManager) : ProjectQueries {
+
+    override fun list(): List<ProjectItem> =
+        em.createQuery("select p from ProjectListView p order by p.code", ProjectListView::class.java)
+            .resultList.map { it.toItem() }
+
+    override fun find(code: String): ProjectItem? = em.find(ProjectListView::class.java, code)?.toItem()
+
+    private fun ProjectListView.toItem() = ProjectItem(code, name, employeeCount, activeEmployeeCount, createdAt, createdBy)
+}
+
+@ApplicationScoped
+class JpaAssignmentQueries(private val em: EntityManager) : AssignmentQueries {
+
+    override fun list(employeeId: Int?, projectCode: String?): List<AssignmentItem> {
+        val filters = listOfNotNull(
+            employeeId?.let { "a.employeeId = :employeeId" },
+            projectCode?.let { "a.projectCode = :projectCode" },
+        )
+        val where = if (filters.isEmpty()) "" else filters.joinToString(" and ", prefix = " where ")
+        val query = em.createQuery(
+            "select a from AssignmentListView a$where order by a.fullName, a.employeeId, a.startDate, a.id",
+            AssignmentListView::class.java,
+        )
+        employeeId?.let { query.setParameter("employeeId", it) }
+        projectCode?.let { query.setParameter("projectCode", it) }
+        return query.resultList.map { it.toItem() }
+    }
+
+    override fun find(id: Int): AssignmentItem? = em.find(AssignmentListView::class.java, id)?.toItem()
+
+    private fun AssignmentListView.toItem() = AssignmentItem(id, employeeId, fullName, projectCode, projectName, startDate, endDate)
 }

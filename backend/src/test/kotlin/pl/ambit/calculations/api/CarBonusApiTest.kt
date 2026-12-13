@@ -10,6 +10,7 @@ import java.math.BigDecimal
 import org.hamcrest.Matchers.comparesEqualTo
 import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.equalTo
+import org.hamcrest.Matchers.hasItems
 import org.hamcrest.Matchers.hasSize
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.MethodOrderer
@@ -189,8 +190,9 @@ class CarBonusApiTest {
     fun `lista pracownikow do wyboru we froncie`() {
         given().get("/api/employees")
             .then().statusCode(200)
-            .body("fullName", contains("Anna", "Bartek", "Celina", "Darek"))
-            .body("id", contains(1, 2, 3, 4))
+            // hasItems: StaffApiTest dodaje pracowników do tej samej bazy
+            .body("fullName", hasItems("Anna", "Bartek", "Celina", "Darek"))
+            .body("find { it.fullName == 'Anna' }.id", equalTo(1))
     }
 
     private fun problem(response: io.restassured.response.Response, status: Int, code: String) {
