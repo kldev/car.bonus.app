@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Pure domain: rules and the calculation, no EF, ASP.NET or database. Counterpart of the domain package in the Quarkus backend. -->
+  <PropertyGroup>
+    <RootNamespace>Calculations.Domain</RootNamespace>
+    <!-- CA1720: Problem.Pointer is the "pointer" field of problem+json (a JSON Pointer), same name as in the Quarkus API -->
+    <NoWarn>$(NoWarn);CA1720</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Calculations.Domain.Tests" />
+  </ItemGroup>
+
+</Project>
