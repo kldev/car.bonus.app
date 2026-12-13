@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Calculations.Domain;
 
 /// <summary>One error: a code stable for the frontend, the field pointer (JSON Pointer) or null, and a message for people (Polish, as in the Quarkus API).</summary>
@@ -51,10 +53,32 @@ public sealed record Done
     private Done() { }
 }
 
+/// <summary>Lets generic code (e.g. a transaction around a handler) tell a failure from a success without knowing the value type.</summary>
+public interface IOutcome
+{
+    bool IsFailure { get; }
+}
+
 /// <summary>Result of a business operation: the value or a <see cref="Failure"/>. Both convert implicitly, so <c>return value;</c> and <c>return Fail.Conflict(...);</c> both work.</summary>
-public union Result<T>(T, Failure)
+public union Result<T>(T, Failure) : IOutcome
     where T : notnull
 {
+    public bool IsFailure => Value is Failure;
+
+    /// <summary>Splits the result for imperative code: <c>if (!result.TryGet(out var value, out var failure)) return failure;</c></summary>
+    public bool TryGet([MaybeNullWhen(false)] out T value, out Failure failure)
+    {
+        if (Value is T ok)
+        {
+            value = ok;
+            failure = default;
+            return true;
+        }
+        value = default;
+        failure = (Failure)Value!;
+        return false;
+    }
+
     /// <summary>Runs <paramref name="next"/> on success; a failure passes through unchanged.</summary>
     public Result<TOut> Then<TOut>(Func<T, Result<TOut>> next)
         where TOut : notnull =>

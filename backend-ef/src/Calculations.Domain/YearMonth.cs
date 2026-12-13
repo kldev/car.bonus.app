@@ -46,8 +46,11 @@ public readonly record struct YearMonth(int Year, int Month) : IComparable<YearM
 /// <summary>Dates in messages always as in the API ("2026-11-23"), whatever the culture.</summary>
 public static class DateText
 {
-    public static string Iso(this DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    extension(DateOnly date)
+    {
+        public string Iso() => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-    /// <summary>Any day of a month → the month (like DATEFROMPARTS(YEAR, MONTH, 1) in the procedure).</summary>
-    public static YearMonth PayrollMonth(this DateOnly date) => YearMonth.From(date);
+        /// <summary>Any day of a month → the month (like DATEFROMPARTS(YEAR, MONTH, 1) in the procedure).</summary>
+        public YearMonth PayrollMonth() => YearMonth.From(date);
+    }
 }

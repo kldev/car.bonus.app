@@ -7,3 +7,8 @@ indent_size = 4
 # EF migrations are generated: no analyzer findings for them (e.g. CA1861 on constant arrays)
 [**/Migrations/*.cs]
 generated_code = true
+
+# Response records of the API are read by the JSON serializer, not by code:
+# ReSharper's "positional property is never accessed" is noise there
+[src/Calculations.Api/**.cs]
+resharper_not_accessed_positional_property_global_highlighting = none

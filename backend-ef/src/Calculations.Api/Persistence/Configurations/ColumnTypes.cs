@@ -14,19 +14,30 @@ internal static class ColumnTypes
     /// <summary>CarCode is stored as its API text: COMPANY_CAR / OWN_CAR / NONE.</summary>
     private static readonly ValueConverter<CarCode, string> CarCodeConverter = new(code => code.ToCode(), text => CarCodes.Parse(text));
 
-    /// <summary>varchar(n) - codes and plate numbers are ASCII.</summary>
-    public static void Ascii(this PropertyBuilder<string> property, int maxLength) => property.IsUnicode(false).HasMaxLength(maxLength);
+    extension(PropertyBuilder<string> property)
+    {
+        /// <summary>varchar(n) - codes and plate numbers are ASCII.</summary>
+        public void Ascii(int maxLength) => property.IsUnicode(false).HasMaxLength(maxLength);
 
-    /// <summary>varchar(20) with COMPANY_CAR / OWN_CAR / NONE.</summary>
-    public static void AsCarCode(this PropertyBuilder<CarCode> property) =>
-        property.HasConversion(CarCodeConverter).IsUnicode(false).HasMaxLength(20);
+        /// <summary>nvarchar(128) - who did something (login).</summary>
+        public void AsLogin() => property.HasMaxLength(128);
+    }
 
-    /// <summary>datetime2(0) in UTC.</summary>
-    public static PropertyBuilder<T> AsUtcSeconds<T>(this PropertyBuilder<T> property) => property.HasColumnType("datetime2(0)");
+    extension(PropertyBuilder<CarCode> property)
+    {
+        /// <summary>varchar(20) with COMPANY_CAR / OWN_CAR / NONE.</summary>
+        public void AsCarCode() => property.HasConversion(CarCodeConverter).IsUnicode(false).HasMaxLength(20);
+    }
 
-    /// <summary>decimal(9,2) - EUR amounts.</summary>
-    public static void AsEur(this PropertyBuilder<decimal> property) => property.HasPrecision(9, 2);
+    extension<T>(PropertyBuilder<T> property)
+    {
+        /// <summary>datetime2(0) in UTC.</summary>
+        public PropertyBuilder<T> AsUtcSeconds() => property.HasColumnType("datetime2(0)");
+    }
 
-    /// <summary>nvarchar(128) - who did something (login).</summary>
-    public static void AsLogin(this PropertyBuilder<string> property) => property.HasMaxLength(128);
+    extension(PropertyBuilder<decimal> property)
+    {
+        /// <summary>decimal(9,2) - EUR amounts.</summary>
+        public void AsEur() => property.HasPrecision(9, 2);
+    }
 }

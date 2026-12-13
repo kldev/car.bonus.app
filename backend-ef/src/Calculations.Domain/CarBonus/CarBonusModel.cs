@@ -11,14 +11,17 @@ public enum CarCode
 /// <summary>Code text in the API, the database (hr.car_status_changes.car_code) and messages - same as the Quarkus backend.</summary>
 public static class CarCodes
 {
-    public static string ToCode(this CarCode code) =>
-        code switch
-        {
-            CarCode.CompanyCar => "COMPANY_CAR",
-            CarCode.OwnCar => "OWN_CAR",
-            CarCode.None => "NONE",
-            _ => throw new ArgumentOutOfRangeException(nameof(code), code, null),
-        };
+    extension(CarCode code)
+    {
+        public string ToCode() =>
+            code switch
+            {
+                CarCode.CompanyCar => "COMPANY_CAR",
+                CarCode.OwnCar => "OWN_CAR",
+                CarCode.None => "NONE",
+                _ => throw new ArgumentOutOfRangeException(nameof(code), code, null),
+            };
+    }
 
     public static bool TryParse(string? text, out CarCode code)
     {
@@ -206,12 +209,15 @@ public static class Money
     /// <summary>0.00 - decimal keeps its scale, so "0.00" rather than "0" in JSON and text comparisons.</summary>
     public static readonly decimal Zero = 0.00m;
 
-    /// <summary>Scale exactly 2 (5 → 5.00); more decimal places is bad data, not something to round.</summary>
-    public static decimal ToMoney(this decimal amount)
+    extension(decimal amount)
     {
-        var rounded = decimal.Round(amount, Scale);
-        if (rounded != amount)
-            throw new ArgumentException($"Amount {amount} has more than {Scale} decimal places", nameof(amount));
-        return rounded + Zero;
+        /// <summary>Scale exactly 2 (5 → 5.00); more decimal places is bad data, not something to round.</summary>
+        public decimal ToMoney()
+        {
+            var rounded = decimal.Round(amount, Scale);
+            if (rounded != amount)
+                throw new ArgumentException($"Amount {amount} has more than {Scale} decimal places", nameof(amount));
+            return rounded + Zero;
+        }
     }
 }
