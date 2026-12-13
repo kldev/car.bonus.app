@@ -1,4 +1,4 @@
-# Lokalna baza dla `quarkus dev`. Uruchomienie z katalogu głównego repo:
+# Lokalny SQL Server dla obu backendów: baza erp (Quarkus, Flyway) i hrnet (.NET, migracje EF). Uruchomienie z katalogu głównego repo:
 #   docker compose -f infrastructure/docker-compose.yml up -d
 # Zmienne: infrastructure/.env (opcjonalny, wzór w .env-sample). Bez niego działają wartości domyślne poniżej.
 name: calculations
@@ -21,7 +21,7 @@ services:
       retries: 12
       start_period: 30s
 
-  # Jednorazowo: zakłada bazę, jeśli jej nie ma. Schemat i dane robi Flyway przy starcie aplikacji.
+  # Jednorazowo: zakłada bazy, jeśli ich nie ma. Schemat i dane robi aplikacja przy starcie (Flyway / migracje EF).
   db-init:
     image: mcr.microsoft.com/mssql/server:2025-latest
     depends_on:
@@ -30,12 +30,13 @@ services:
     environment:
       MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-LocalDev_Calc2026}
       DB_NAME: ${DB_NAME:-erp}
+      DB_NAME_NET: ${DB_NAME_NET:-hrnet}
     entrypoint:
       - /bin/sh
       - -c
       - >-
         /opt/mssql-tools18/bin/sqlcmd -S db -U sa -P "$$MSSQL_SA_PASSWORD" -C -b
-        -Q "IF DB_ID(N'$$DB_NAME') IS NULL CREATE DATABASE [$$DB_NAME];"
+        -Q "IF DB_ID(N'$$DB_NAME') IS NULL CREATE DATABASE [$$DB_NAME]; IF DB_ID(N'$$DB_NAME_NET') IS NULL CREATE DATABASE [$$DB_NAME_NET];"
     restart: "no"
 
 volumes:

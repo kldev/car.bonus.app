@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <!-- xUnit v3: the test project is an executable -->
     <OutputType>Exe</OutputType>
@@ -28,5 +27,4 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Calculations.Domain\Calculations.Domain.csproj" />
   </ItemGroup>
-
 </Project>

@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Calculations.Api/Calculations.Api.csproj" />
     <Project Path="src/Calculations.Domain/Calculations.Domain.csproj" />
   </Folder>
   <Folder Name="/tests/">

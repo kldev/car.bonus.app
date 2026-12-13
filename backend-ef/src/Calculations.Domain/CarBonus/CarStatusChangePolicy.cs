@@ -23,11 +23,15 @@ public static class CarStatusChangePolicy
                 problems.Add(new Problem("car_status.plate_not_allowed", "#/plateNo", "Brak auta (NONE) nie ma numeru rejestracyjnego."));
                 break;
             case CarCode.OwnCar or CarCode.CompanyCar when plate is null:
-                problems.Add(new Problem("car_status.plate_required", "#/plateNo", $"Auto ({carCode.ToCode()}) wymaga numeru rejestracyjnego."));
+                problems.Add(
+                    new Problem("car_status.plate_required", "#/plateNo", $"Auto ({carCode.ToCode()}) wymaga numeru rejestracyjnego.")
+                );
                 break;
         }
         if (plate is not null && plate.Length > PlateNoMaxLength)
-            problems.Add(new Problem("car_status.plate_too_long", "#/plateNo", $"Numer rejestracyjny ma najwyżej {PlateNoMaxLength} znaków."));
+            problems.Add(
+                new Problem("car_status.plate_too_long", "#/plateNo", $"Numer rejestracyjny ma najwyżej {PlateNoMaxLength} znaków.")
+            );
 
         if (problems.Count > 0)
             return Fail.Invalid(problems);
@@ -42,9 +46,12 @@ public static class CarStatusChangePolicy
         if (touched.Count == 0)
             return Done.Value;
         var what = deleting ? "Usunięcie zmiany" : "Zmiana";
-        return Fail.Conflict(new Problem(
-            "car_status.closed_month",
-            "#/effectiveFrom",
-            $"{what} od {effectiveFrom.Iso()} zmienia zamknięty miesiąc {touched[0]} - najpierw ponowne otwarcie miesiąca."));
+        return Fail.Conflict(
+            new Problem(
+                "car_status.closed_month",
+                "#/effectiveFrom",
+                $"{what} od {effectiveFrom.Iso()} zmienia zamknięty miesiąc {touched[0]} - najpierw ponowne otwarcie miesiąca."
+            )
+        );
     }
 }

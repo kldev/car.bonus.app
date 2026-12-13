@@ -15,7 +15,13 @@ internal static class ArticleData
     public static readonly YearMonth December = new(2026, 12);
 
     private static readonly HashSet<DateOnly> Holidays =
-        [D("2026-11-01"), D("2026-11-11"), D("2026-12-24"), D("2026-12-25"), D("2026-12-26")];
+    [
+        D("2026-11-01"),
+        D("2026-11-11"),
+        D("2026-12-24"),
+        D("2026-12-25"),
+        D("2026-12-26"),
+    ];
 
     /// <summary>Mon-Fri working days except holidays; like dbo.calendar for autumn 2026.</summary>
     public static readonly IReadOnlyList<CalendarDay> Calendar = Days(D("2026-09-01"), D("2026-12-31"), Holidays);
@@ -50,14 +56,16 @@ internal static class ArticleData
         IReadOnlyList<CarRate>? rates = null,
         IReadOnlyList<Assignment>? assignments = null,
         IReadOnlyList<CalendarDay>? calendar = null,
-        bool workingDaysOnly = true) =>
+        bool workingDaysOnly = true
+    ) =>
         new(
             month,
             calendar ?? Calendar,
             assignments ?? Assignments,
             CarStatusPeriod.FromChanges(changes ?? CarChanges),
             rates ?? Rates,
-            workingDaysOnly);
+            workingDaysOnly
+        );
 
     public static DateOnly D(string text) => DateOnly.ParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture);
 

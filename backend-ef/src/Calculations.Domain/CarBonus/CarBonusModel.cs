@@ -11,13 +11,14 @@ public enum CarCode
 /// <summary>Code text in the API, the database (hr.car_status_changes.car_code) and messages - same as the Quarkus backend.</summary>
 public static class CarCodes
 {
-    public static string ToCode(this CarCode code) => code switch
-    {
-        CarCode.CompanyCar => "COMPANY_CAR",
-        CarCode.OwnCar => "OWN_CAR",
-        CarCode.None => "NONE",
-        _ => throw new ArgumentOutOfRangeException(nameof(code), code, null),
-    };
+    public static string ToCode(this CarCode code) =>
+        code switch
+        {
+            CarCode.CompanyCar => "COMPANY_CAR",
+            CarCode.OwnCar => "OWN_CAR",
+            CarCode.None => "NONE",
+            _ => throw new ArgumentOutOfRangeException(nameof(code), code, null),
+        };
 
     public static bool TryParse(string? text, out CarCode code)
     {
@@ -86,12 +87,16 @@ public sealed record CarStatusPeriod(int EmployeeId, CarCode CarCode, string? Pl
                 .SelectMany(g =>
                 {
                     var sorted = g.OrderBy(c => c.EffectiveFrom).ToList();
-                    return sorted.Select((change, i) => new CarStatusPeriod(
-                        change.EmployeeId,
-                        change.CarCode,
-                        change.PlateNo,
-                        change.EffectiveFrom,
-                        i + 1 < sorted.Count ? sorted[i + 1].EffectiveFrom.AddDays(-1) : null));
+                    return sorted.Select(
+                        (change, i) =>
+                            new CarStatusPeriod(
+                                change.EmployeeId,
+                                change.CarCode,
+                                change.PlateNo,
+                                change.EffectiveFrom,
+                                i + 1 < sorted.Count ? sorted[i + 1].EffectiveFrom.AddDays(-1) : null
+                            )
+                    );
                 }),
         ];
 }
@@ -104,7 +109,10 @@ public sealed record CarRate
         if (rateCode == CarCode.None)
             throw new ArgumentException("NONE has no rate, it is always 0", nameof(rateCode));
         if (validTo is { } to && to < validFrom)
-            throw new ArgumentException($"Rate {rateCode.ToCode()} ends ({to.Iso()}) before it starts ({validFrom.Iso()})", nameof(validTo));
+            throw new ArgumentException(
+                $"Rate {rateCode.ToCode()} ends ({to.Iso()}) before it starts ({validFrom.Iso()})",
+                nameof(validTo)
+            );
         if (amountEur.Scale > Money.Scale)
             throw new ArgumentException($"Rate amount {amountEur} has more than {Money.Scale} decimal places", nameof(amountEur));
         RateCode = rateCode;
@@ -131,7 +139,8 @@ public sealed record CarBonusInput(
     IReadOnlyList<Assignment> Assignments,
     IReadOnlyList<CarStatusPeriod> CarStatusPeriods,
     IReadOnlyList<CarRate> Rates,
-    bool WorkingDaysOnly = true);
+    bool WorkingDaysOnly = true
+);
 
 /// <summary>Step 1: the employee was on a project that day.</summary>
 public sealed record ProjectDay(int EmployeeId, DateOnly Date);
@@ -156,13 +165,24 @@ public sealed record CarBonusMonth(
     decimal BonusEur,
     decimal DeductionEur,
     decimal TotalEur,
-    IReadOnlyList<CarBonusDayAmount> Days)
+    IReadOnlyList<CarBonusDayAmount> Days
+)
 {
     // a record compares lists by reference - compare the result by the days' content
     public bool Equals(CarBonusMonth? other) =>
         other is not null
         && (Month, EmployeeId, ProjectDays, OwnCarDays, CompanyCarDays, NoCarDays, BonusEur, DeductionEur, TotalEur)
-        == (other.Month, other.EmployeeId, other.ProjectDays, other.OwnCarDays, other.CompanyCarDays, other.NoCarDays, other.BonusEur, other.DeductionEur, other.TotalEur)
+            == (
+                other.Month,
+                other.EmployeeId,
+                other.ProjectDays,
+                other.OwnCarDays,
+                other.CompanyCarDays,
+                other.NoCarDays,
+                other.BonusEur,
+                other.DeductionEur,
+                other.TotalEur
+            )
         && Days.SequenceEqual(other.Days);
 
     public override int GetHashCode() => HashCode.Combine(Month, EmployeeId, TotalEur, Days.Count);

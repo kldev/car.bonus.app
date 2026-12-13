@@ -21,13 +21,14 @@ public sealed record MissingConfiguration(IReadOnlyList<Problem> Problems);
 /// </summary>
 public union Failure(InvalidData, NotFound, Conflict, MissingConfiguration)
 {
-    public IReadOnlyList<Problem> Problems => this switch
-    {
-        InvalidData invalid => invalid.Problems,
-        NotFound notFound => [notFound.Problem],
-        Conflict conflict => [conflict.Problem],
-        MissingConfiguration missing => missing.Problems,
-    };
+    public IReadOnlyList<Problem> Problems =>
+        this switch
+        {
+            InvalidData invalid => invalid.Problems,
+            NotFound notFound => [notFound.Problem],
+            Conflict conflict => [conflict.Problem],
+            MissingConfiguration missing => missing.Problems,
+        };
 }
 
 /// <summary>Factories returning <see cref="Failure"/>, so a method returning <see cref="Result{T}"/> can just <c>return Fail.Conflict(...)</c>.</summary>
@@ -47,9 +48,7 @@ public sealed record Done
 {
     public static readonly Done Value = new();
 
-    private Done()
-    {
-    }
+    private Done() { }
 }
 
 /// <summary>Result of a business operation: the value or a <see cref="Failure"/>. Both convert implicitly, so <c>return value;</c> and <c>return Fail.Conflict(...);</c> both work.</summary>
@@ -58,7 +57,8 @@ public union Result<T>(T, Failure)
 {
     /// <summary>Runs <paramref name="next"/> on success; a failure passes through unchanged.</summary>
     public Result<TOut> Then<TOut>(Func<T, Result<TOut>> next)
-        where TOut : notnull => this switch
+        where TOut : notnull =>
+        this switch
         {
             T value => next(value),
             Failure failure => failure,
@@ -66,7 +66,8 @@ public union Result<T>(T, Failure)
 
     /// <summary>Maps the value on success; a failure passes through unchanged.</summary>
     public Result<TOut> Map<TOut>(Func<T, TOut> map)
-        where TOut : notnull => this switch
+        where TOut : notnull =>
+        this switch
         {
             T value => map(value),
             Failure failure => failure,

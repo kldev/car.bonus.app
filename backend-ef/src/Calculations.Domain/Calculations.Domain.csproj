@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <!-- Pure domain: rules and the calculation, no EF, ASP.NET or database. Counterpart of the domain package in the Quarkus backend. -->
   <PropertyGroup>
     <RootNamespace>Calculations.Domain</RootNamespace>
@@ -10,5 +9,4 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Calculations.Domain.Tests" />
   </ItemGroup>
-
 </Project>

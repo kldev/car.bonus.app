@@ -4,9 +4,9 @@ using static Calculations.Domain.Tests.CarBonus.ArticleData;
 namespace Calculations.Domain.Tests.CarBonus;
 
 /// <summary>Expected values worked out by hand from the calendar (the article, sections 5 and 6). November 2026: 20 working days.</summary>
-public sealed class CarBonusCalculatorTests
+public static class CarBonusCalculatorTests
 {
-    public sealed class Step_1_project_days
+    public sealed class Step1ProjectDays
     {
         private static int Count(int employeeId, bool workingDaysOnly) =>
             CarBonusCalculator.ProjectDays(November, Calendar, Assignments, workingDaysOnly).Count(d => d.EmployeeId == employeeId);
@@ -24,20 +24,22 @@ public sealed class CarBonusCalculatorTests
         public void Darek_ended_in_October_no_days() => Assert.Equal(0, Count(Darek, true));
     }
 
-    public sealed class Step_2_car_status
+    public sealed class Step2CarStatus
     {
         [Fact]
         public void Anna_in_December_returning_the_car_on_the_7th_and_back_on_the_14th_has_16_days_with_a_car_and_5_without()
         {
-            var changes = CarChanges.Concat(
-            [
+            var changes = CarChanges.Concat([
                 new CarStatusChange(Anna, D("2026-12-07"), CarCode.None, null),
                 new CarStatusChange(Anna, D("2026-12-14"), CarCode.OwnCar, "WX 11111"),
             ]);
             var input = Input(December, changes);
-            var projectDays = CarBonusCalculator.ProjectDays(December, input.Calendar, input.Assignments, true).Where(d => d.EmployeeId == Anna);
+            var projectDays = CarBonusCalculator
+                .ProjectDays(December, input.Calendar, input.Assignments, true)
+                .Where(d => d.EmployeeId == Anna);
 
-            var counts = CarBonusCalculator.CarDays(projectDays, input.CarStatusPeriods)
+            var counts = CarBonusCalculator
+                .CarDays(projectDays, input.CarStatusPeriods)
                 .GroupBy(d => d.CarCode)
                 .ToDictionary(g => g.Key, g => g.Count());
 
@@ -60,17 +62,20 @@ public sealed class CarBonusCalculatorTests
                     new CarStatusPeriod(Bartek, CarCode.OwnCar, "KR 22222", D("2026-01-01"), D("2026-11-15")),
                     new CarStatusPeriod(Bartek, CarCode.CompanyCar, "WE 900AA", D("2026-11-16"), null),
                 ],
-                bartek);
+                bartek
+            );
         }
     }
 
-    public sealed class Step_3_amount_from_the_days_rate
+    public sealed class Step3AmountFromTheDaysRate
     {
         [Fact]
         public void December_rate_is_6_no_car_is_0()
         {
             var changes = CarChanges.Append(new CarStatusChange(Anna, D("2026-12-07"), CarCode.None, null));
-            var days = CarBonusCalculator.Preview(Input(December, changes)).Ok()
+            var days = CarBonusCalculator
+                .Preview(Input(December, changes))
+                .Ok()
                 .Where(d => d.EmployeeId == Anna && d.Date <= D("2026-12-08"))
                 .Select(d => $"{d.Date.Month}/{d.Date.Day}={d.AmountEur?.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
 
@@ -86,11 +91,11 @@ public sealed class CarBonusCalculatorTests
         }
     }
 
-    public sealed class Month_result
+    public sealed class MonthResult
     {
-        private readonly CarBonusResult november = CarBonusCalculator.Calculate(Input(November)).Ok();
+        private readonly CarBonusResult _november = CarBonusCalculator.Calculate(Input(November)).Ok();
 
-        private CarBonusMonth Of(int employeeId) => november.Employees.Single(e => e.EmployeeId == employeeId);
+        private CarBonusMonth Of(int employeeId) => _november.Employees.Single(e => e.EmployeeId == employeeId);
 
         [Fact]
         public void Anna_20_days_with_own_car_at_5_makes_100()
@@ -124,22 +129,22 @@ public sealed class CarBonusCalculatorTests
 
         [Fact]
         public void Darek_without_a_November_assignment_has_no_row_despite_his_own_car() =>
-            Assert.Equal([Anna, Bartek, Celina], november.Employees.Select(e => e.EmployeeId));
+            Assert.Equal([Anna, Bartek, Celina], _november.Employees.Select(e => e.EmployeeId));
 
         [Fact]
         public void Days_add_up_to_each_employees_total_44_days_in_November()
         {
-            foreach (var e in november.Employees)
+            foreach (var e in _november.Employees)
             {
                 Assert.Equal(e.ProjectDays, e.Days.Count);
                 Assert.Equal(e.TotalEur, e.Days.Sum(d => d.AmountEur));
             }
-            Assert.Equal(44, november.Employees.Sum(e => e.Days.Count));
-            Assert.Equal("112.00", Text(november.TotalEur));
+            Assert.Equal(44, _november.Employees.Sum(e => e.Days.Count));
+            Assert.Equal("112.00", Text(_november.TotalEur));
         }
 
         [Fact]
-        public void Recalculating_gives_the_same_result() => Assert.Equal(november, CarBonusCalculator.Calculate(Input(November)).Ok());
+        public void Recalculating_gives_the_same_result() => Assert.Equal(_november, CarBonusCalculator.Calculate(Input(November)).Ok());
 
         [Fact]
         public void Annas_December_21_days_without_Dec_24_and_25_at_the_new_rate_6_makes_126()
@@ -163,7 +168,7 @@ public sealed class CarBonusCalculatorTests
         }
     }
 
-    public sealed class Missing_configuration
+    public sealed class ConfigurationErrors
     {
         [Fact]
         public void Missing_rate_is_an_error_naming_the_rate_and_first_day_not_zero()

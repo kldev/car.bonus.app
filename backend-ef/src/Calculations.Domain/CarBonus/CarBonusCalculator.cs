@@ -18,7 +18,8 @@ public static class CarBonusCalculator
         YearMonth month,
         IEnumerable<CalendarDay> calendar,
         IEnumerable<Assignment> assignments,
-        bool workingDaysOnly)
+        bool workingDaysOnly
+    )
     {
         var days = calendar
             .Where(c => YearMonth.From(c.Date) == month && (!workingDaysOnly || c.IsWorkingDay))
@@ -46,7 +47,9 @@ public static class CarBonusCalculator
                 var matching = byEmployee[day.EmployeeId].Where(p => p.Covers(day.Date)).ToList();
                 // periods from the view (LEAD) cannot overlap: one change per employee and day
                 if (matching.Count > 1)
-                    throw new InvalidOperationException($"Overlapping car status periods for employee {day.EmployeeId} on {day.Date.Iso()}");
+                    throw new InvalidOperationException(
+                        $"Overlapping car status periods for employee {day.EmployeeId} on {day.Date.Iso()}"
+                    );
                 return new CarDay(day.EmployeeId, day.Date, matching.SingleOrDefault()?.CarCode ?? CarCode.None);
             }),
         ];
@@ -66,7 +69,8 @@ public static class CarBonusCalculator
                 if (matching.Count > 1)
                 {
                     return Fail.MissingConfiguration(
-                        new Problem("car_bonus.rate_ambiguous", null, $"Kilka stawek {day.CarCode.ToCode()} na dzień {day.Date.Iso()}."));
+                        new Problem("car_bonus.rate_ambiguous", null, $"Kilka stawek {day.CarCode.ToCode()} na dzień {day.Date.Iso()}.")
+                    );
                 }
                 amount = matching.SingleOrDefault()?.AmountEur.ToMoney();
             }
@@ -83,25 +87,25 @@ public static class CarBonusCalculator
     }
 
     public static Result<CarBonusResult> Calculate(CarBonusInput input) =>
-        EnsureCalendarCoversMonth(input.Month, input.Calendar)
-            .Then(_ => Preview(input))
-            .Then(days => Sum(input.Month, days));
+        EnsureCalendarCoversMonth(input.Month, input.Calendar).Then(_ => Preview(input)).Then(days => Sum(input.Month, days));
 
     private static Result<CarBonusResult> Sum(YearMonth month, IReadOnlyList<CarBonusDay> days)
     {
         var missing = days.Where(d => d.AmountEur is null).ToList();
         if (missing.Count > 0)
         {
-            return Fail.MissingConfiguration(
-            [
+            return Fail.MissingConfiguration([
                 .. missing
                     .GroupBy(d => d.CarCode)
-                    .Select(g => new Problem("car_bonus.rate_missing", null, $"Brak stawki {g.Key.ToCode()} na dzień {g.Min(d => d.Date).Iso()}.")),
+                    .Select(g => new Problem(
+                        "car_bonus.rate_missing",
+                        null,
+                        $"Brak stawki {g.Key.ToCode()} na dzień {g.Min(d => d.Date).Iso()}."
+                    )),
             ]);
         }
 
-        var employees = days
-            .GroupBy(d => d.EmployeeId)
+        var employees = days.GroupBy(d => d.EmployeeId)
             .OrderBy(g => g.Key)
             .Select(g => Summarize(month, g.Key, [.. g.OrderBy(d => d.Date)]))
             .ToList();
@@ -110,8 +114,11 @@ public static class CarBonusCalculator
 
     private static CarBonusMonth Summarize(YearMonth month, int employeeId, IReadOnlyList<CarBonusDay> days)
     {
-        var amounts = days
-            .Select(d => new CarBonusDayAmount(d.Date, d.CarCode, d.AmountEur ?? throw new InvalidOperationException("missing rate checked above")))
+        var amounts = days.Select(d => new CarBonusDayAmount(
+                d.Date,
+                d.CarCode,
+                d.AmountEur ?? throw new InvalidOperationException("missing rate checked above")
+            ))
             .ToList();
         var bonus = amounts.Where(d => d.AmountEur > 0).Aggregate(Money.Zero, (acc, d) => acc + d.AmountEur);
         var deduction = amounts.Where(d => d.AmountEur < 0).Aggregate(Money.Zero, (acc, d) => acc - d.AmountEur);
@@ -125,7 +132,8 @@ public static class CarBonusCalculator
             BonusEur: bonus,
             DeductionEur: deduction,
             TotalEur: bonus - deduction,
-            Days: amounts);
+            Days: amounts
+        );
     }
 
     private static Result<Done> EnsureCalendarCoversMonth(YearMonth month, IEnumerable<CalendarDay> calendar)
@@ -136,7 +144,8 @@ public static class CarBonusCalculator
             if (!known.Contains(day))
             {
                 return Fail.MissingConfiguration(
-                    new Problem("car_bonus.calendar_missing", null, $"Brak dnia {day.Iso()} w kalendarzu - uzupełnij dbo.calendar."));
+                    new Problem("car_bonus.calendar_missing", null, $"Brak dnia {day.Iso()} w kalendarzu - uzupełnij dbo.calendar.")
+                );
             }
         }
         return Done.Value;

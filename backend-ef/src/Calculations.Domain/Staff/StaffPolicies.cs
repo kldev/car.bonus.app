@@ -14,17 +14,22 @@ public static class EmployeePolicy
         if (name.Length == 0)
             return Fail.Invalid(new Problem("employee.name_required", "#/fullName", "Podaj imię i nazwisko."));
         if (name.Length > NameMaxLength)
-            return Fail.Invalid(new Problem("employee.name_too_long", "#/fullName", $"Imię i nazwisko ma najwyżej {NameMaxLength} znaków."));
+            return Fail.Invalid(
+                new Problem("employee.name_too_long", "#/fullName", $"Imię i nazwisko ma najwyżej {NameMaxLength} znaków.")
+            );
         return name;
     }
 
     /// <summary>Only an employee with no history can be deleted: assignments, car statuses and results stay with them.</summary>
     public static Result<Done> EnsureDeletable(int employeeId, bool used) =>
         used
-            ? Fail.Conflict(new Problem(
-                "employee.in_use",
-                null,
-                $"Pracownik {employeeId} ma przypisania, stany auta albo wyniki - nie można go usunąć."))
+            ? Fail.Conflict(
+                new Problem(
+                    "employee.in_use",
+                    null,
+                    $"Pracownik {employeeId} ma przypisania, stany auta albo wyniki - nie można go usunąć."
+                )
+            )
             : Done.Value;
 }
 
@@ -45,10 +50,13 @@ public static partial class ProjectPolicy
         var problems = new List<Problem>();
         if (!CodePattern().IsMatch(normalized))
         {
-            problems.Add(new Problem(
-                "project.code_invalid",
-                "#/code",
-                $"Kod projektu: 2-{CodeMaxLength} znaków, litery A-Z, cyfry i myślnik (np. PRJ-A)."));
+            problems.Add(
+                new Problem(
+                    "project.code_invalid",
+                    "#/code",
+                    $"Kod projektu: 2-{CodeMaxLength} znaków, litery A-Z, cyfry i myślnik (np. PRJ-A)."
+                )
+            );
         }
         if (NameProblem(name) is { } nameProblem)
             problems.Add(nameProblem);
@@ -58,8 +66,7 @@ public static partial class ProjectPolicy
         return new Project(normalized, name!.Trim());
     }
 
-    public static Result<string> ValidateName(string? name) =>
-        NameProblem(name) is { } problem ? Fail.Invalid(problem) : name!.Trim();
+    public static Result<string> ValidateName(string? name) => NameProblem(name) is { } problem ? Fail.Invalid(problem) : name!.Trim();
 
     public static Result<Done> EnsureNew(string code, bool exists) =>
         exists ? Fail.Conflict(new Problem("project.exists", "#/code", $"Projekt {code} już istnieje.")) : Done.Value;
@@ -103,7 +110,9 @@ public static class AssignmentPolicy
         if (startDate is null)
             problems.Add(new Problem("assignment.start_required", "#/startDate", "Podaj dzień rozpoczęcia."));
         if (startDate is { } start && endDate is { } end && end < start)
-            problems.Add(new Problem("assignment.end_before_start", "#/endDate", $"Koniec ({end.Iso()}) jest przed początkiem ({start.Iso()})."));
+            problems.Add(
+                new Problem("assignment.end_before_start", "#/endDate", $"Koniec ({end.Iso()}) jest przed początkiem ({start.Iso()}).")
+            );
 
         if (problems.Count > 0)
             return Fail.Invalid(problems);
@@ -125,10 +134,13 @@ public static class AssignmentPolicy
         {
             if (DaysIn(before, month) != DaysIn(after, month))
             {
-                return Fail.Conflict(new Problem(
-                    "assignment.closed_month",
-                    "#/startDate",
-                    $"{action} dotyka zamkniętego miesiąca {month} - najpierw ponowne otwarcie miesiąca."));
+                return Fail.Conflict(
+                    new Problem(
+                        "assignment.closed_month",
+                        "#/startDate",
+                        $"{action} dotyka zamkniętego miesiąca {month} - najpierw ponowne otwarcie miesiąca."
+                    )
+                );
             }
         }
         return Done.Value;
@@ -141,10 +153,13 @@ public static class AssignmentPolicy
         if (clash is null)
             return Done.Value;
         var end = clash.Assignment.EndDate?.Iso() ?? "bez końca";
-        return Fail.Conflict(new Problem(
-            "assignment.overlap",
-            "#/startDate",
-            $"Pracownik {assignment.EmployeeId} ma już {assignment.ProjectCode} od {clash.Assignment.StartDate.Iso()} do {end} (przypisanie {clash.Id})."));
+        return Fail.Conflict(
+            new Problem(
+                "assignment.overlap",
+                "#/startDate",
+                $"Pracownik {assignment.EmployeeId} ma już {assignment.ProjectCode} od {clash.Assignment.StartDate.Iso()} do {end} (przypisanie {clash.Id})."
+            )
+        );
     }
 
     /// <summary>An assignment's days in a month: who, project and range clipped to the month; null = no days in that month.</summary>
@@ -159,6 +174,8 @@ public static class AssignmentPolicy
     }
 
     private static bool Overlaps(Assignment a, Assignment b) =>
-        a.EmployeeId == b.EmployeeId && a.ProjectCode == b.ProjectCode
-        && a.StartDate <= (b.EndDate ?? DateOnly.MaxValue) && b.StartDate <= (a.EndDate ?? DateOnly.MaxValue);
+        a.EmployeeId == b.EmployeeId
+        && a.ProjectCode == b.ProjectCode
+        && a.StartDate <= (b.EndDate ?? DateOnly.MaxValue)
+        && b.StartDate <= (a.EndDate ?? DateOnly.MaxValue);
 }

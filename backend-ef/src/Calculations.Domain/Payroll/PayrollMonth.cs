@@ -43,7 +43,9 @@ public sealed class PayrollMonth
     /// <summary>Before saving a result: a closed month is refused (50104 in the article).</summary>
     public Result<Done> EnsureOpenForCalculation() =>
         IsClosed
-            ? Fail.Conflict(new Problem("payroll_month.closed", null, $"Miesiąc {Month} jest zamknięty - przeliczenie wymaga ponownego otwarcia."))
+            ? Fail.Conflict(
+                new Problem("payroll_month.closed", null, $"Miesiąc {Month} jest zamknięty - przeliczenie wymaga ponownego otwarcia.")
+            )
             : Done.Value;
 
     /// <summary>50113: closing twice.</summary>
@@ -63,10 +65,13 @@ public sealed class PayrollMonth
         var trimmed = reason?.Trim() ?? "";
         if (trimmed.Length < MinReasonLength)
         {
-            return Fail.Invalid(new Problem(
-                "payroll_month.reopen_reason_required",
-                "#/reason",
-                $"Podaj powód ponownego otwarcia (co najmniej {MinReasonLength} znaków)."));
+            return Fail.Invalid(
+                new Problem(
+                    "payroll_month.reopen_reason_required",
+                    "#/reason",
+                    $"Podaj powód ponownego otwarcia (co najmniej {MinReasonLength} znaków)."
+                )
+            );
         }
         if (!IsClosed)
             return Fail.Conflict(new Problem("payroll_month.not_closed", null, $"Miesiąc {Month} nie jest zamknięty."));

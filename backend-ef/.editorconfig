@@ -1,0 +1,9 @@
+root = true
+
+[*.cs]
+indent_style = space
+indent_size = 4
+
+# EF migrations are generated: no analyzer findings for them (e.g. CA1861 on constant arrays)
+[**/Migrations/*.cs]
+generated_code = true

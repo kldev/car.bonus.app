@@ -6,14 +6,18 @@ namespace Calculations.Domain.Tests;
 internal static class ResultAssertions
 {
     public static T Ok<T>(this Result<T> result)
-        where T : notnull => result switch
+        where T : notnull =>
+        result switch
         {
             T value => value,
-            Failure failure => throw FailException.ForFailure($"Expected success, got {failure.Value?.GetType().Name}: {string.Join("; ", failure.Problems.Select(p => p.Detail))}"),
+            Failure failure => throw FailException.ForFailure(
+                $"Expected success, got {failure.Value?.GetType().Name}: {string.Join("; ", failure.Problems.Select(p => p.Detail))}"
+            ),
         };
 
     public static Failure Failure<T>(this Result<T> result)
-        where T : notnull => result switch
+        where T : notnull =>
+        result switch
         {
             T value => throw FailException.ForFailure($"Expected a failure, got success: {value}"),
             Failure failure => failure,
