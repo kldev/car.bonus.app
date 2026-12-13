@@ -116,11 +116,11 @@ class JpaCarBonusResults(private val em: EntityManager) : CarBonusResults {
         val monthStart = result.month.atDay(1)
         // dni usuwa ON DELETE CASCADE w bazie
         if (employeeId == null) {
-            em.createQuery("delete from CarBonusMonthEntity m where m.monthStart = :month")
-                .setParameter("month", monthStart).executeUpdate()
+            em.createStatement("delete from CarBonusMonthEntity m where m.monthStart = :month")
+                .setParameter("month", monthStart).execute()
         } else {
-            em.createQuery("delete from CarBonusMonthEntity m where m.monthStart = :month and m.employeeId = :employeeId")
-                .setParameter("month", monthStart).setParameter("employeeId", employeeId).executeUpdate()
+            em.createStatement("delete from CarBonusMonthEntity m where m.monthStart = :month and m.employeeId = :employeeId")
+                .setParameter("month", monthStart).setParameter("employeeId", employeeId).execute()
         }
 
         val calculatedAt = at.toUtcColumn()
@@ -177,10 +177,10 @@ class JpaCarStatusChanges(private val em: EntityManager) : CarStatusChanges {
     }
 
     override fun delete(employeeId: Int, effectiveFrom: LocalDate): Boolean =
-        em.createQuery("delete from CarStatusChangeEntity c where c.employeeId = :employeeId and c.effectiveFrom = :effectiveFrom")
+        em.createStatement("delete from CarStatusChangeEntity c where c.employeeId = :employeeId and c.effectiveFrom = :effectiveFrom")
             .setParameter("employeeId", employeeId)
             .setParameter("effectiveFrom", effectiveFrom)
-            .executeUpdate() > 0
+            .execute() > 0
 }
 
 @ApplicationScoped
