@@ -11,9 +11,10 @@ repositories {
     mavenLocal()
 }
 
-val quarkusPlatformGroupId: String by project
-val quarkusPlatformArtifactId: String by project
-val quarkusPlatformVersion: String by project
+// Wersja platformy z gradle.properties (delegat `by project` jest przestarzały od Gradle 9.6).
+val quarkusPlatformGroupId = project.property("quarkusPlatformGroupId") as String
+val quarkusPlatformArtifactId = project.property("quarkusPlatformArtifactId") as String
+val quarkusPlatformVersion = project.property("quarkusPlatformVersion") as String
 
 dependencies {
     implementation(enforcedPlatform("${quarkusPlatformGroupId}:${quarkusPlatformArtifactId}:${quarkusPlatformVersion}"))
@@ -35,11 +36,6 @@ dependencies {
 group = "pl.ambit.calculations"
 version = "1.0.0-SNAPSHOT"
 
-java {
-    sourceCompatibility = JavaVersion.VERSION_25
-    targetCompatibility = JavaVersion.VERSION_25
-}
-
 // Klasy Kotlina są domyślnie final, a CDI i Hibernate potrzebują proxy.
 allOpen {
     annotation("jakarta.ws.rs.Path")
@@ -52,8 +48,10 @@ allOpen {
 }
 
 kotlin {
+    // Kompilacja, testy i uruchomienie zawsze na JDK 25, niezależnie od JVM, którym wywołano Gradle
+    // (IntelliJ: Gradle JVM / Project SDK). Ustawia też jvmTarget Kotlina i release Javy na 25.
+    jvmToolchain(25)
     compilerOptions {
-        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_25
         javaParameters = true
     }
 }
