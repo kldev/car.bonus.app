@@ -14,13 +14,23 @@ Wynik liczony dzień po dniu, zapisany z każdym dniem, a po wypłacie miesiąc 
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![shadcn/ui](https://img.shields.io/badge/shadcn%2Fui-Base%20UI-000000?logo=shadcnui&logoColor=white)
 ![Tailwind CSS 4](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
+![.NET 11](https://img.shields.io/badge/.NET-11-512BD4?logo=dotnet&logoColor=white)
+![EF Core 11](https://img.shields.io/badge/EF%20Core-11-512BD4?logo=dotnet&logoColor=white)
+![Playwright](https://img.shields.io/badge/Playwright-e2e-2EAD33?logo=playwright&logoColor=white)
+
+<br />
+
+<img src="docs/screens/01-month-result.png" width="90%" alt="Wynik listopada 2026: Anna 100,00, Bartek 12,00, Celina 0,00" />
+
+<sub>Wynik listopada z danymi z artykułu - prawdziwe ekrany z testu e2e, wszystkie w <a href="docs/screens/"><code>docs/screens/</code></a>.</sub>
 
 </div>
 
 ---
 
 Projekt przepisuje procedurę T-SQL z artykułu o wyliczeniach w procedurach (funkcje tabelaryczne inline + procedura
-z tabelą `#days`) na układ **logika w Kotlinie, w bazie tylko tabele i widoki**.
+z tabelą `#days`) na układ **logika w kodzie, w bazie tylko tabele i widoki** - dwa razy, z tym samym API i tym samym
+frontem: **Quarkus + Kotlin** (`backend/`, Flyway) i **.NET 11 + EF Core** (`backend-ef/`, migracje EF).
 
 ## Dlaczego jest ciekawy
 
@@ -36,8 +46,33 @@ z tabelą `#days`) na układ **logika w Kotlinie, w bazie tylko tabele i widoki*
   stanu auta wstecz w zamkniętym miesiącu kończy się 409.
 - **Ponowne liczenie daje ten sam wynik.** Usuń + wstaw w jednej transakcji; dni znikają kaskadą razem z sumą
   pracownika, a `CHECK`-i w tabelach pilnują spójności sum liczonych w Kotlinie.
-- **Wyniki z artykułu jako testy.** 47 testów: domena bez bazy na danych z artykułu i na drugim zestawie
-  (10 pracowników, 5 projektów, 7 aut), plus cały scenariusz przez REST na prawdziwym SQL Serverze (Dev Services).
+- **Wyniki z artykułu jako testy.** Domena bez bazy na danych z artykułu i na drugim zestawie (10 pracowników,
+  5 projektów, 7 aut), plus scenariusze przez REST na prawdziwym SQL Serverze: 62 testy w Kotlinie (Dev Services),
+  65 w .NET (Testcontainers), a test e2e (Playwright) przechodzi scenariusz w przeglądarce i robi zrzuty z README.
+- **Dwa backendy, jedno API - sprawdzone, nie zadeklarowane.** Ten sam scenariusz 99 żądań puszczony na Quarkusa i na
+  backend-ef, każdy na czystej bazie, daje identyczne kody HTTP, JSON (`12.00`, nie `12`) i nagłówki `Location`.
+  W .NET odmowy to typy unii C# (`Result<T>` = wartość albo `Failure`), nie wyjątki; kompilator pilnuje, żeby
+  mapowanie na HTTP obsłużyło każdy przypadek.
+
+## Zrzuty ekranu
+
+Wszystkie zrzuty robi test e2e `frontend/e2e/screens.spec.ts` na showcase od czystej bazy: liczy listopad, zamyka go
+i otwiera ponownie z powodem. Pliki w [`docs/screens/`](docs/screens/).
+
+| | |
+|---|---|
+| <img src="docs/screens/02-saved-days.png" alt="Zapisane dni Bartka" /> | <img src="docs/screens/04-preview.png" alt="Podgląd dzień po dniu" /> |
+| **Zapisane dni**: skąd 12,00 Bartka - 9 dni prywatnym autem po 5,00, od 16.11 służbowe po −3,00. | **Podgląd dni**: to samo wyliczenie bez zapisu; 11.11 (święto) nie jest dniem roboczym. |
+| <img src="docs/screens/05-car-status.png" alt="Okresy stanu auta" /> | <img src="docs/screens/06-date-picker.png" alt="Wybór dnia zmiany" /> |
+| **Stan auta**: operator zapisuje zmianę "od dnia", okresy od - do liczy widok. | **Wybór dnia**: własny kalendarz; dni w zamkniętych miesiącach są zablokowane. |
+| <img src="docs/screens/07-month-closed.png" alt="Zamknięty miesiąc" /> | <img src="docs/screens/08-reopen-reason.png" alt="Ponowne otwarcie z powodem" /> |
+| **Zamknięcie po wypłacie**: przeliczenie i zmiany wstecz są zablokowane. | **Ponowne otwarcie**: tylko z powodem, który trafia do historii. |
+| <img src="docs/screens/09-history.png" alt="Historia miesiąca" /> | <img src="docs/screens/03-month-picker.png" alt="Wybór miesiąca" /> |
+| **Historia**: kto liczył, zamknął i otworzył miesiąc, z jaką sumą i dlaczego. | **Wybór miesiąca**: przy każdym miesiącu jego stan - przeliczony albo zamknięty. |
+| <img src="docs/screens/10-employees.png" alt="Pracownicy i ich projekty" /> | <img src="docs/screens/11-projects.png" alt="Projekty i ludzie na nich" /> |
+| **Pracownicy**: lista z liczbą przypisań i projekty wybranego pracownika. | **Projekty**: kod nadaje człowiek, obok ludzie na projekcie z datami. |
+
+<img src="docs/screens/12-narrow-result.png" width="260" alt="Wynik miesiąca na wąskim ekranie" />
 
 ## Architektura
 
@@ -71,6 +106,11 @@ flowchart TB
 
 Domena nie zna Quarkusa ani bazy; handler ustala kolejność kroków i granicę transakcji, a porty
 (`application/port/`) oddzielają go od JPA. Schemat bazy należy do Flyway - Hibernate niczego nie tworzy.
+
+`backend-ef/` ma ten sam podział w .NET: projekt `Calculations.Domain` (wyliczenia i reguły, bez EF), a w
+`Calculations.Api` slice'y VSA (`Features/<obszar>/<operacja>.cs`) z Mediatorem, `TransactionBehavior` (transakcja
+na komendę, ROLLBACK przy `Failure`) i trasami w `Common/ApiEndpoints.cs`. Schemat bazy `hrnet` robią migracje EF -
+ten sam co Flyway, porównany z katalogiem SQL Servera.
 
 ### Jedno żądanie: przeliczenie miesiąca
 
@@ -123,7 +163,10 @@ Każde przeliczenie, zamknięcie i otwarcie trafia do `hr.payroll_month_log` (kt
 | Baza | SQL Server 2025, migracje Flyway (tabele, dane, widoki `R__`), bez procedur |
 | Testy | JUnit 5, RestAssured, Quarkus Dev Services (SQL Server w Testcontainers) |
 | Frontend | React 19, Vite 8, TypeScript 7, Tailwind CSS 4, shadcn/ui (styl `base-nova`, Base UI), sonner |
-| Narzędzia | Gradle 9.9 (wrapper), Yarn 4 (corepack), Docker Compose |
+| Backend .NET | .NET 11, C# 15 (typy unii, bloki `extension`), EF Core 11 (SQL Server, migracje), Mediator 3, Microsoft.AspNetCore.OpenApi |
+| Testy .NET | xUnit v3, Testcontainers.MsSql, WebApplicationFactory |
+| E2E | Playwright z zainstalowanym Chrome (`channel: chrome`) |
+| Narzędzia | Gradle 9.9 (wrapper), Yarn 4 (corepack), Docker Compose, CSharpier, JetBrains `jb inspectcode` |
 
 ## Uruchomienie
 
@@ -254,10 +297,16 @@ curl -X POST http://localhost:8080/api/payroll-months/2026-11/close
 | GET | `/api/payroll-months` · `/{month}/log` | miesiące ze stanem i sumą · historia |
 | POST | `/api/payroll-months/{month}/close` · `/reopen` | zamknięcie · otwarcie z `{"reason": "..."}` |
 | GET · PUT · DELETE | `/api/employees/{id}/car-status[/{od}]` | okresy auta · zmiana "od dnia" · usunięcie wpisu |
-| GET | `/api/employees` | pracownicy do list wyboru |
+| GET · POST | `/api/employees` | pracownicy z liczbą przypisań · dodanie |
+| GET · PUT · DELETE | `/api/employees/{id}` | pracownik · zmiana imienia i nazwiska · usunięcie (tylko bez historii) |
+| GET · POST | `/api/projects` | projekty · dodanie (kod wielkimi literami) |
+| GET · PUT · DELETE | `/api/projects/{code}` | projekt · zmiana nazwy · usunięcie (tylko bez przypisań) |
+| GET · POST | `/api/assignments?employeeId=&projectCode=` | przypisania · nowe przypisanie |
+| GET · PUT · DELETE | `/api/assignments/{id}` | przypisanie · zmiana · usunięcie (nie w zamkniętym miesiącu) |
 
 Błędy: `application/problem+json` z listą `problems[]` (`code`, `pointer`, `detail`) - 400 złe dane,
-404 brak obiektu, 409 stan miesiąca, 422 brak kalendarza albo stawki.
+404 brak obiektu, 409 stan miesiąca albo nakładające się przypisanie, 422 brak kalendarza albo stawki.
+To samo API ma backend-ef (`/openapi/v1.json` zamiast `/q/openapi`).
 
 ## Testy
 
@@ -271,13 +320,33 @@ cd backend
 | `CarBonusCalculatorTest` (+ `ArticleData`) | każdy krok wyliczenia osobno i wyniki z artykułu, bez bazy |
 | `FleetCalculationTest` (+ `FleetData`) | 10 pracowników, 5 projektów, przekazanie auta służbowego, zmiana stawki 16.12 |
 | `PayrollMonthTest`, `CarStatusChangePolicyTest` | zamknięcie, otwarcie, odmowy zmian w zamkniętym miesiącu |
+| `StaffPoliciesTest` | reguły pracowników, projektów i przypisań (nakładanie, dni w zamkniętym miesiącu) |
 | `CarBonusApiTest` | scenariusz z artykułu przez REST na SQL Serverze: liczenie, zamknięcie, korekta, historia, kody błędów |
+| `StaffApiTest` | pracownicy, projekty, przypisania przez REST, odmowy w zamkniętym miesiącu |
 
 `CarBonusApiTest` sam stawia SQL Server przez Quarkus Dev Services (wymaga Dockera, compose nie jest potrzebny).
 Na Windows z Docker Desktop JVM testów dostaje tyle procesorów, ile ma Docker (`build.gradle.kts`), bo Dev Services
 dla SQL Servera ustawiają kontenerowi `cpuset` według procesorów hosta; nadpisanie: `./gradlew test -PtestCpus=4`.
 
-Front: `cd frontend && yarn build && yarn lint`.
+backend-ef (65 testów: domena i API na SQL Serverze z Testcontainers, wymaga Dockera):
+
+```bash
+cd backend-ef
+dotnet test
+dotnet csharpier check .             # formatowanie, uruchamiane ręcznie
+```
+
+Front i e2e:
+
+```bash
+cd frontend
+yarn build && yarn lint
+docker compose -f ../showcase/docker-compose.yml up -d --build --wait   # czysta baza
+yarn e2e                             # scenariusz w Chrome + zrzuty do docs/screens
+E2E_BASE_URL=http://localhost:8092 yarn e2e   # to samo na showcase-ef
+```
+
+Test e2e zmienia dane (liczy i zamyka listopad), więc przed powtórką postaw showcase od nowa (`down`, `up`).
 
 ## Układ repo
 
@@ -292,7 +361,8 @@ backend/            Quarkus (Kotlin)
   src/main/resources/db/
     migration/      Flyway: schemas, tables, data, views (R__)
     demo/           dane z artykułu (dev, test)
-frontend/           React + Vite + shadcn/ui
+frontend/           React + Vite + shadcn/ui; e2e/ - Playwright
+docs/screens/       zrzuty ekranu z testu e2e
 infrastructure/     docker compose z SQL Serverem (bazy erp i hrnet)
 showcase/           całość w Dockerze z backendem Quarkus
 showcase-ef/        całość w Dockerze z backend-ef
