@@ -1,0 +1,50 @@
+# Showcase .NET: SQL Server, backend-ef (.NET 11 + EF Core) i ten sam front (nginx), bez SDK i Node na hoście.
+# Uruchomienie z katalogu głównego repo:
+#   docker compose -f showcase-ef/docker-compose.yml up -d --build --wait
+# Front: http://localhost:8092 · OpenAPI: http://localhost:8093/openapi/v1.json
+# Osobne porty i nazwa projektu: działa obok showcase/ (Quarkus) i infrastructure/.
+# Baza bez wolumenu: każde `down` + `up` startuje od czystej bazy z danymi demo z artykułu.
+name: calculations-showcase-ef
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    environment:
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-Showcase_Calc2026}
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_MEMORY_LIMIT_MB: 2048
+    # szybki start: bez wolumenu (pliki systemowe z obrazu), healthcheck co 1 s w fazie startu
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -b -l 2 -Q 'SELECT 1' -o /dev/null"]
+      start_period: 60s
+      start_interval: 1s
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  # bazę hrnet zakłada EF (Migrate tworzy brakującą bazę), schemat migracje EF, dane demo DemoData
+  backend:
+    build:
+      context: ../backend-ef
+      dockerfile: ../showcase-ef/backend.Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Hr: Server=db,1433;Database=hrnet;User Id=sa;Password=${MSSQL_SA_PASSWORD:-Showcase_Calc2026};TrustServerCertificate=True
+      Database__SeedDemoData: "true"
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8093}:8080"
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: ../showcase-ef/frontend.Dockerfile
+      additional_contexts:
+        showcase-config: .
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-8092}:8080"

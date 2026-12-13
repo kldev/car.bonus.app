@@ -146,6 +146,26 @@ artykułu przy starcie backendu. Po zbudowaniu obrazów `up --wait` trwa ok. 10 
 showcase/docker-compose.yml down` usuwa wszystko - następne `up` zaczyna od czystej bazy. Porty i hasło: `showcase/.env`
 (wzór w `.env-sample`).
 
+### Showcase .NET: backend-ef w Dockerze
+
+To samo z backendem .NET 11 + EF Core (`backend-ef/`) zamiast Quarkusa, na osobnych portach i z bazą `hrnet`:
+
+```bash
+docker compose -f showcase-ef/docker-compose.yml up -d --build --wait
+```
+
+| Adres | Co |
+|---|---|
+| <http://localhost:8092> | ten sam front (nginx, `/api` do backend-ef) |
+| <http://localhost:8093/openapi/v1.json> | dokument OpenAPI backend-ef |
+| <http://localhost:8093/health/ready> | gotowość (odpowiada baza) |
+
+Bazę `hrnet`, schemat i dane z artykułu zakłada backend przy starcie (migracje EF). Obraz `aspnet` działa jako
+użytkownik bez roota, a `HEALTHCHECK` woła samą aplikację (`--health-check`). Działa obok `showcase/`.
+
+backend-ef ma na razie bonus za auto i miesiące rozliczeniowe; pracowników, projektów, przypisań i stanu auta
+jeszcze nie (zwracają 404), więc we froncie działają zakładki **Wynik miesiąca** i **Historia**.
+
 ### Praca nad kodem: wymagania
 
 - **JDK 25** - Gradle bierze go przez toolchain (`jvmToolchain(25)`), sam Gradle może startować na innym JDK.
@@ -262,6 +282,7 @@ Front: `cd frontend && yarn build && yarn lint`.
 ## Układ repo
 
 ```
+backend-ef/         .NET 11 + EF Core: Calculations.Domain, Calculations.Api (Features/, Persistence/, Startup/), testy
 backend/            Quarkus (Kotlin)
   src/main/kotlin/pl/ambit/calculations/
     domain/         wyliczenia i reguły (CarBonusCalculator, PayrollMonth, CarStatusChangePolicy)
@@ -272,5 +293,7 @@ backend/            Quarkus (Kotlin)
     migration/      Flyway: schemas, tables, data, views (R__)
     demo/           dane z artykułu (dev, test)
 frontend/           React + Vite + shadcn/ui
-infrastructure/     docker compose z SQL Serverem
+infrastructure/     docker compose z SQL Serverem (bazy erp i hrnet)
+showcase/           całość w Dockerze z backendem Quarkus
+showcase-ef/        całość w Dockerze z backend-ef
 ```
