@@ -41,6 +41,7 @@ export function DatePicker({
   isDisabled,
   disabledHint,
   placeholder = 'Wybierz dzień',
+  clearLabel,
 }: {
   id?: string
   value: string
@@ -48,6 +49,8 @@ export function DatePicker({
   isDisabled?: (date: Date) => boolean
   disabledHint?: string
   placeholder?: string
+  /** Pole opcjonalne: przycisk w stopce czyści wartość (np. "Bez końca"). */
+  clearLabel?: string
 }) {
   const selected = value ? parseISO(value) : undefined
   const [open, setOpen] = useState(false)
@@ -180,9 +183,23 @@ export function DatePicker({
 
         <div className="flex items-center justify-between gap-3 border-t pt-2 text-xs text-muted-foreground">
           <span className="max-w-48">{disabledHint}</span>
-          <Button variant="ghost" size="xs" disabled={blocked(today)} onClick={() => pick(today)}>
-            Dziś
-          </Button>
+          <span className="flex items-center gap-1">
+            {clearLabel && (
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={() => {
+                  onChange('')
+                  setOpen(false)
+                }}
+              >
+                {clearLabel}
+              </Button>
+            )}
+            <Button variant="ghost" size="xs" disabled={blocked(today)} onClick={() => pick(today)}>
+              Dziś
+            </Button>
+          </span>
         </div>
       </PopoverContent>
     </Popover>

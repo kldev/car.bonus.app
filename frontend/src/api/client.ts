@@ -2,7 +2,30 @@
 
 export type CarCode = 'OWN_CAR' | 'COMPANY_CAR' | 'NONE'
 
-export type Employee = { id: number; fullName: string }
+/** Liczniki: przypisania wszystkie i aktywne (trwają dziś albo później). */
+export type Employee = { id: number; fullName: string; assignmentCount: number; activeAssignmentCount: number }
+
+export type Project = {
+  code: string
+  name: string
+  employeeCount: number
+  activeEmployeeCount: number
+  createdAt: string
+  createdBy: string
+}
+
+/** Daty włącznie, endDate null = bez końca. */
+export type Assignment = {
+  id: number
+  employeeId: number
+  fullName: string
+  projectCode: string
+  projectName: string
+  startDate: string
+  endDate: string | null
+}
+
+export type AssignmentInput = { employeeId: number | null; projectCode: string | null; startDate: string; endDate: string | null }
 
 export type CarBonusMonth = {
   month: string
@@ -93,6 +116,20 @@ const query = (params: Record<string, string | number | boolean | null | undefin
 
 export const api = {
   employees: () => request<Employee[]>('GET', '/api/employees'),
+  createEmployee: (fullName: string) => request<Employee>('POST', '/api/employees', { fullName }),
+  renameEmployee: (id: number, fullName: string) => request<Employee>('PUT', `/api/employees/${id}`, { fullName }),
+  deleteEmployee: (id: number) => request<void>('DELETE', `/api/employees/${id}`),
+
+  projects: () => request<Project[]>('GET', '/api/projects'),
+  createProject: (code: string, name: string) => request<Project>('POST', '/api/projects', { code, name }),
+  renameProject: (code: string, name: string) => request<Project>('PUT', `/api/projects/${encodeURIComponent(code)}`, { name }),
+  deleteProject: (code: string) => request<void>('DELETE', `/api/projects/${encodeURIComponent(code)}`),
+
+  assignments: (filter: { employeeId?: number | null; projectCode?: string | null }) =>
+    request<Assignment[]>('GET', `/api/assignments${query(filter)}`),
+  createAssignment: (input: AssignmentInput) => request<Assignment>('POST', '/api/assignments', input),
+  updateAssignment: (id: number, input: AssignmentInput) => request<Assignment>('PUT', `/api/assignments/${id}`, input),
+  deleteAssignment: (id: number) => request<void>('DELETE', `/api/assignments/${id}`),
 
   monthResults: (month: string) => request<CarBonusMonth[]>('GET', `/api/car-bonus/${month}`),
   calculate: (month: string, employeeId?: number | null, workingDaysOnly = true) =>

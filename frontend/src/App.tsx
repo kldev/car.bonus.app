@@ -7,16 +7,20 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useLoad } from '@/hooks/useLoad'
 import { currentMonth } from '@/lib/format'
 import { CarStatusTab } from '@/pages/CarStatusTab'
+import { EmployeesTab } from '@/pages/EmployeesTab'
 import { HistoryTab } from '@/pages/HistoryTab'
 import { MonthResultsTab } from '@/pages/MonthResultsTab'
 import { PreviewTab } from '@/pages/PreviewTab'
+import { ProjectsTab } from '@/pages/ProjectsTab'
 
 export default function App() {
   const [month, setMonth] = useState(currentMonth())
   // po każdym zapisie (przeliczenie, zamknięcie, zmiana auta) zakładki ładują dane od nowa
   const [refreshKey, setRefreshKey] = useState(0)
   const refresh = () => setRefreshKey((k) => k + 1)
-  const employees = useLoad('employees', () => api.employees())
+  // pracownicy i projekty: listy wyboru we wszystkich zakładkach, odświeżane po każdym zapisie
+  const employees = useLoad(`employees:${refreshKey}`, () => api.employees())
+  const projects = useLoad(`projects:${refreshKey}`, () => api.projects())
   // stan miesięcy do znaczników w wyborze miesiąca (przeliczony / zamknięty)
   const payrollMonths = useLoad(`payroll-months:${refreshKey}`, () => api.payrollMonths())
 
@@ -47,6 +51,8 @@ export default function App() {
               <TabsTrigger value="preview">Podgląd dni</TabsTrigger>
               <TabsTrigger value="cars">Stan auta</TabsTrigger>
               <TabsTrigger value="history">Historia</TabsTrigger>
+              <TabsTrigger value="employees">Pracownicy</TabsTrigger>
+              <TabsTrigger value="projects">Projekty</TabsTrigger>
             </TabsList>
             <TabsContent value="results">
               <MonthResultsTab month={month} refreshKey={refreshKey} onChanged={refresh} />
@@ -59,6 +65,12 @@ export default function App() {
             </TabsContent>
             <TabsContent value="history">
               <HistoryTab month={month} refreshKey={refreshKey} onSelectMonth={setMonth} />
+            </TabsContent>
+            <TabsContent value="employees">
+              <EmployeesTab employees={employees.data ?? []} projects={projects.data ?? []} refreshKey={refreshKey} onChanged={refresh} />
+            </TabsContent>
+            <TabsContent value="projects">
+              <ProjectsTab employees={employees.data ?? []} projects={projects.data ?? []} refreshKey={refreshKey} onChanged={refresh} />
             </TabsContent>
           </Tabs>
         )}
