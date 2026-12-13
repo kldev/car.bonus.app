@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { Trash2Icon } from 'lucide-react'
-import { api, type CarCode, type Employee } from '@/api/client'
+import { api, type CarCode, type Employee, type PayrollMonth } from '@/api/client'
 import { CarBadge } from '@/components/CarBadge'
+import { DatePicker } from '@/components/DatePicker'
 import { EmployeeSelect } from '@/components/EmployeeSelect'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -11,7 +12,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useLoad } from '@/hooks/useLoad'
-import { carLabels, day, showError } from '@/lib/format'
+import { carLabels, day, monthName, showError, toMonth } from '@/lib/format'
 
 const carItems = (Object.keys(carLabels) as CarCode[]).map((code) => ({ value: code, label: carLabels[code] }))
 
@@ -19,7 +20,18 @@ const carItems = (Object.keys(carLabels) as CarCode[]).map((code) => ({ value: c
  * Stan auta: operator zapisuje tylko zmianę "od dnia", okresy od - do liczy widok.
  * Zmiana sięgająca zamkniętego miesiąca jest odrzucana (409) - najpierw ponowne otwarcie.
  */
-export function CarStatusTab({ employees, onChanged }: { employees: Employee[]; onChanged: () => void }) {
+export function CarStatusTab({
+  employees,
+  payrollMonths,
+  onChanged,
+}: {
+  employees: Employee[]
+  payrollMonths: PayrollMonth[]
+  onChanged: () => void
+}) {
+  // zmiana "od dnia" dotyczy też wszystkich kolejnych miesięcy: dni do ostatniego zamkniętego miesiąca są zablokowane
+  const lastClosed = payrollMonths.filter((m) => m.closed).map((m) => m.month).sort().at(-1)
+
   const [employeeId, setEmployeeId] = useState<number | null>(employees[0]?.id ?? null)
   const [version, setVersion] = useState(0)
   const periods = useLoad(`cars:${employeeId ?? ''}:${version}`, () =>
@@ -116,7 +128,13 @@ export function CarStatusTab({ employees, onChanged }: { employees: Employee[]; 
           <form className="space-y-4" onSubmit={submit}>
             <div className="space-y-2">
               <Label htmlFor="effective-from">Od dnia</Label>
-              <Input id="effective-from" type="date" required value={effectiveFrom} onChange={(e) => setEffectiveFrom(e.target.value)} />
+              <DatePicker
+                id="effective-from"
+                value={effectiveFrom}
+                onChange={setEffectiveFrom}
+                isDisabled={lastClosed ? (date) => toMonth(date) <= lastClosed : undefined}
+                disabledHint={lastClosed ? `Do ${monthName(lastClosed)} miesiące zamknięte - zmiana wymaga ponownego otwarcia.` : undefined}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="car-code">Auto</Label>
@@ -145,7 +163,7 @@ export function CarStatusTab({ employees, onChanged }: { employees: Employee[]; 
                 onChange={(e) => setPlateNo(e.target.value)}
               />
             </div>
-            <Button type="submit" className="w-full" disabled={busy || !employeeId}>
+            <Button type="submit" className="w-full" disabled={busy || !employeeId || !effectiveFrom}>
               Zapisz zmianę
             </Button>
           </form>

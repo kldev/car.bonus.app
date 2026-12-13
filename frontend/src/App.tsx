@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { CarIcon } from 'lucide-react'
 import { api } from '@/api/client'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { MonthPicker } from '@/components/MonthPicker'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useLoad } from '@/hooks/useLoad'
@@ -18,6 +17,8 @@ export default function App() {
   const [refreshKey, setRefreshKey] = useState(0)
   const refresh = () => setRefreshKey((k) => k + 1)
   const employees = useLoad('employees', () => api.employees())
+  // stan miesięcy do znaczników w wyborze miesiąca (przeliczony / zamknięty)
+  const payrollMonths = useLoad(`payroll-months:${refreshKey}`, () => api.payrollMonths())
 
   return (
     <div className="min-h-svh bg-muted/30">
@@ -32,10 +33,7 @@ export default function App() {
               <p className="text-xs text-muted-foreground">+ za prywatne auto, − za służbowe, za każdy dzień na projekcie</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Label htmlFor="month">Miesiąc</Label>
-            <Input id="month" type="month" className="w-44" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
-          </div>
+          <MonthPicker value={month} onChange={setMonth} months={payrollMonths.data} />
         </div>
       </header>
 
@@ -57,7 +55,7 @@ export default function App() {
               <PreviewTab month={month} employees={employees.data ?? []} refreshKey={refreshKey} />
             </TabsContent>
             <TabsContent value="cars">
-              <CarStatusTab employees={employees.data ?? []} onChanged={refresh} />
+              <CarStatusTab employees={employees.data ?? []} payrollMonths={payrollMonths.data ?? []} onChanged={refresh} />
             </TabsContent>
             <TabsContent value="history">
               <HistoryTab month={month} refreshKey={refreshKey} onSelectMonth={setMonth} />

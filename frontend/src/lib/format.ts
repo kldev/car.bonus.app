@@ -1,20 +1,35 @@
+import { addMonths, format, parseISO } from 'date-fns'
+import { pl } from 'date-fns/locale'
 import { toast } from 'sonner'
 import { ApiError, type CarCode } from '@/api/client'
 
 const eurFormat = new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2 })
-const dateFormat = new Intl.DateTimeFormat('pl-PL', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })
-const dateTimeFormat = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'short', timeStyle: 'short' })
-const monthFormat = new Intl.DateTimeFormat('pl-PL', { month: 'long', year: 'numeric' })
 
 export const eur = (value: number) => eurFormat.format(value)
 
-/** "2026-11-16" → "pon., 16.11.2026" (data bez strefy, żeby nie przesunęła się o dzień). */
-export const day = (iso: string) => dateFormat.format(new Date(`${iso}T00:00:00`))
+// Daty z API to tekst: dzień "2026-11-16", miesiąc "2026-11". parseISO czyta je jako czas lokalny,
+// więc dzień nie przesuwa się przez strefę czasową.
 
-/** Backend zapisuje czas w UTC (datetime2 bez strefy). */
-export const dateTime = (isoUtc: string) => dateTimeFormat.format(new Date(`${isoUtc}Z`))
+/** "2026-11-16" → "pon., 16.11.2026" */
+export const day = (iso: string) => format(parseISO(iso), 'EEE, dd.MM.yyyy', { locale: pl })
 
-export const monthName = (month: string) => monthFormat.format(new Date(`${month}-01T00:00:00`))
+/** Backend zapisuje czas w UTC (datetime2 bez strefy): "2026-12-13T12:05:37" → czas lokalny. */
+export const dateTime = (isoUtc: string) => format(parseISO(`${isoUtc}Z`), 'dd.MM.yyyy HH:mm')
+
+/** "2026-11" → "listopad 2026" */
+export const monthName = (month: string) => format(monthStart(month), 'LLLL yyyy', { locale: pl })
+
+/** "2026-11" → Date 1.11.2026 */
+export const monthStart = (month: string) => parseISO(`${month}-01`)
+
+/** Date → "2026-11" */
+export const toMonth = (date: Date) => format(date, 'yyyy-MM')
+
+/** Date → "2026-11-16" */
+export const toIsoDate = (date: Date) => format(date, 'yyyy-MM-dd')
+
+/** "2026-11" przesunięty o [delta] miesięcy */
+export const shiftMonth = (month: string, delta: number) => toMonth(addMonths(monthStart(month), delta))
 
 export const carLabels: Record<CarCode, string> = {
   OWN_CAR: 'Prywatne',
@@ -31,7 +46,4 @@ export function showError(error: unknown) {
   }
 }
 
-export function currentMonth(): string {
-  const now = new Date()
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
-}
+export const currentMonth = () => toMonth(new Date())
