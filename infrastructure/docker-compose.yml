@@ -29,7 +29,7 @@ services:
         condition: service_healthy
     environment:
       MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-LocalDev_Calc2026}
-      DB_NAME: ${DB_NAME:-calculations}
+      DB_NAME: ${DB_NAME:-erp}
     entrypoint:
       - /bin/sh
       - -c
