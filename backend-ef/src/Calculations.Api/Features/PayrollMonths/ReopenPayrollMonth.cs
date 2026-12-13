@@ -1,3 +1,4 @@
+using Calculations.Api.Common;
 using Calculations.Api.Common.Http;
 using Calculations.Api.Persistence;
 using Calculations.Domain;
@@ -20,7 +21,10 @@ public static class ReopenPayrollMonth
     private const int ReasonMaxLength = 400;
 
     internal static void Map(RouteGroupBuilder group) =>
-        group.MapPost("/{month}/reopen", Endpoint).WithName("Reopen payroll month").WithSummary("Reopen a closed month with a reason");
+        group
+            .MapPost(ApiEndpoints.PayrollMonths.Reopen, Endpoint)
+            .WithName("Reopen payroll month")
+            .WithSummary("Reopen a closed month with a reason");
 
     private static async Task<Results<NoContent, ProblemResult, ConstraintViolationResult>> Endpoint(
         string month,

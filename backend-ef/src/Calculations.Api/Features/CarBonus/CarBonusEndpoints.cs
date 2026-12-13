@@ -7,7 +7,7 @@ internal sealed class CarBonusEndpoints : IEndpointGroup
 {
     public void Map(IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/car-bonus/{month}").WithTags("Car bonus");
+        var group = app.MapGroup("").WithTags("Car bonus");
         GetCarBonusMonth.Map(group);
         CalculateCarBonus.Map(group);
         PreviewCarBonus.Map(group);

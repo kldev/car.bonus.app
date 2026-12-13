@@ -1,3 +1,4 @@
+using Calculations.Api.Common;
 using Calculations.Api.Common.Http;
 using Calculations.Api.Features.CarBonus.Data;
 using Calculations.Api.Persistence;
@@ -16,7 +17,10 @@ public static class PreviewCarBonus
     public sealed record Query(YearMonth Month, int? EmployeeId, bool WorkingDaysOnly) : IQuery<Result<IReadOnlyList<CarBonusDay>>>;
 
     internal static void Map(RouteGroupBuilder group) =>
-        group.MapGet("/preview", Endpoint).WithName("Preview car bonus").WithSummary("Day-by-day preview without saving");
+        group
+            .MapGet(ApiEndpoints.CarBonus.Preview, Endpoint)
+            .WithName("Preview car bonus")
+            .WithSummary("Day-by-day preview without saving");
 
     private static async Task<Results<Ok<IReadOnlyList<CarBonusDay>>, ProblemResult>> Endpoint(
         string month,

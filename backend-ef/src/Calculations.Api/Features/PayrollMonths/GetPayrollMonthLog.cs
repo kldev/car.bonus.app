@@ -1,3 +1,4 @@
+using Calculations.Api.Common;
 using Calculations.Api.Common.Http;
 using Calculations.Api.Persistence;
 using Calculations.Domain;
@@ -14,7 +15,7 @@ public static class GetPayrollMonthLog
     public sealed record Item(int Id, YearMonth Month, string Action, DateTime ActedAt, string ActedBy, string? Detail);
 
     internal static void Map(RouteGroupBuilder group) =>
-        group.MapGet("/{month}/log", Endpoint).WithName("Get payroll month log").WithSummary("History of a payroll month");
+        group.MapGet(ApiEndpoints.PayrollMonths.Log, Endpoint).WithName("Get payroll month log").WithSummary("History of a payroll month");
 
     private static async Task<Results<Ok<IReadOnlyList<Item>>, ProblemResult>> Endpoint(string month, ISender sender, CancellationToken ct)
     {

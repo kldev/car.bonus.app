@@ -29,6 +29,20 @@ public sealed class PayrollMonthStore(HrDbContext db, CurrentPerson person, Time
             )
             .SingleOrDefaultAsync(ct);
 
+    /// <summary>
+    /// Closed months from <paramref name="from"/> on, locked to the end of the transaction - a car status or assignment change
+    /// checks them, so a month cannot be closed between the check and the write.
+    /// </summary>
+    public async Task<IReadOnlyList<YearMonth>> LockClosedFromAsync(YearMonth from, CancellationToken ct)
+    {
+        var rows = await db
+            .PayrollMonths.FromSql(
+                $"SELECT month_start, closed_at, closed_by FROM hr.payroll_month WITH (UPDLOCK, HOLDLOCK, ROWLOCK) WHERE month_start >= {from.FirstDay} AND closed_at IS NOT NULL"
+            )
+            .ToListAsync(ct);
+        return [.. rows.Select(r => YearMonth.From(r.MonthStart)).Order()];
+    }
+
     /// <summary>First calculation of a month: the row is inserted at once, in this transaction - and so locked.</summary>
     public async Task<PayrollMonthEntity> CreateAsync(YearMonth month, CancellationToken ct)
     {

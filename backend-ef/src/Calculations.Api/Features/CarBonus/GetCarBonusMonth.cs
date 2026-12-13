@@ -1,3 +1,4 @@
+using Calculations.Api.Common;
 using Calculations.Api.Common.Http;
 using Calculations.Api.Features.CarBonus.Data;
 using Calculations.Api.Persistence;
@@ -12,7 +13,7 @@ public static class GetCarBonusMonth
     public sealed record Query(YearMonth Month, int? EmployeeId) : IQuery<IReadOnlyList<CarBonusMonthItem>>;
 
     internal static void Map(RouteGroupBuilder group) =>
-        group.MapGet("", Endpoint).WithName("Get car bonus month").WithSummary("Saved result of a month");
+        group.MapGet(ApiEndpoints.CarBonus.Month, Endpoint).WithName("Get car bonus month").WithSummary("Saved result of a month");
 
     private static async Task<Results<Ok<IReadOnlyList<CarBonusMonthItem>>, ProblemResult>> Endpoint(
         string month,

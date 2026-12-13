@@ -8,7 +8,7 @@ namespace Calculations.Domain.CarBonus;
 /// </summary>
 public static class CarStatusChangePolicy
 {
-    public const int PlateNoMaxLength = 15;
+    private const int PlateNoMaxLength = 15;
 
     /// <summary>Collects all data problems at once; the plate number is trimmed, empty = none.</summary>
     public static Result<CarStatusChange> Validate(int employeeId, DateOnly effectiveFrom, CarCode carCode, string? plateNo)

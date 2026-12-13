@@ -1,3 +1,5 @@
+using Calculations.Api.Common;
+
 namespace Calculations.Api.Health;
 
 /// <summary>
@@ -17,7 +19,7 @@ internal static class HealthProbe
         var port = (Environment.GetEnvironmentVariable("ASPNETCORE_HTTP_PORTS") ?? "8080").Split(';', ',')[0];
         try
         {
-            using var response = await Client.GetAsync(new Uri($"http://127.0.0.1:{port}{HealthEndpoints.Ready}"));
+            using var response = await Client.GetAsync(new Uri($"http://127.0.0.1:{port}{ApiEndpoints.Health.Ready}"));
             return response.IsSuccessStatusCode ? 0 : 1;
         }
         catch (HttpRequestException)

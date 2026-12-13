@@ -18,7 +18,7 @@ public static class ClosePayrollMonth
     public sealed record Command(YearMonth Month) : ICommand<Result<Done>>;
 
     internal static void Map(RouteGroupBuilder group) =>
-        group.MapPost("/{month}/close", Endpoint).WithName("Close payroll month").WithSummary("Close a month after payout");
+        group.MapPost(ApiEndpoints.PayrollMonths.Close, Endpoint).WithName("Close payroll month").WithSummary("Close a month after payout");
 
     private static async Task<Results<NoContent, ProblemResult>> Endpoint(string month, ISender sender, CancellationToken ct)
     {

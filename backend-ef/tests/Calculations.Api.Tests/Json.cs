@@ -31,6 +31,9 @@ internal static class Json
 
         /// <summary><see cref="Text"/> of every element of an array.</summary>
         public IEnumerable<string> Texts(string property) => element.EnumerateArray().Select(e => e.Text(property));
+
+        /// <summary>The "id" of a created resource, for the address methods of ApiEndpoints.</summary>
+        public int Id() => element.GetProperty("id").GetInt32();
     }
 
     extension(HttpClient client)

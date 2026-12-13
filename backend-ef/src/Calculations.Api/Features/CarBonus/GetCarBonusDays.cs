@@ -1,3 +1,4 @@
+using Calculations.Api.Common;
 using Calculations.Api.Common.Http;
 using Calculations.Api.Persistence;
 using Calculations.Domain;
@@ -15,10 +16,7 @@ public static class GetCarBonusDays
     public sealed record Day(DateOnly Date, bool WorkingDay, string? HolidayName, CarCode CarCode, decimal AmountEur);
 
     internal static void Map(RouteGroupBuilder group) =>
-        group
-            .MapGet("/employees/{employeeId:int}/days", Endpoint)
-            .WithName("Get car bonus days")
-            .WithSummary("Saved days of an employee's result");
+        group.MapGet(ApiEndpoints.CarBonus.Days, Endpoint).WithName("Get car bonus days").WithSummary("Saved days of an employee's result");
 
     private static async Task<Results<Ok<IReadOnlyList<Day>>, ProblemResult>> Endpoint(
         string month,

@@ -1,4 +1,5 @@
 using System.Net;
+using Calculations.Api.Common;
 
 namespace Calculations.Api.Tests;
 
@@ -7,8 +8,8 @@ namespace Calculations.Api.Tests;
 public sealed class HealthTests(ApiFactory api)
 {
     [Theory]
-    [InlineData("/health/live")]
-    [InlineData("/health/ready")]
+    [InlineData(ApiEndpoints.Health.Live)]
+    [InlineData(ApiEndpoints.Health.Ready)]
     public async Task Health_endpoint_answers_healthy(string path)
     {
         var response = await api.CreateClient().GetAsync(path, TestContext.Current.CancellationToken);

@@ -6,7 +6,7 @@ namespace Calculations.Domain.Staff;
 /// <summary>Employee: full name trimmed, not empty, up to 200 characters.</summary>
 public static class EmployeePolicy
 {
-    public const int NameMaxLength = 200;
+    private const int NameMaxLength = 200;
 
     public static Result<string> ValidateName(string? fullName)
     {
@@ -38,8 +38,8 @@ public sealed record Project(string Code, string Name);
 /// <summary>Project: a person picks the code (capital letters, digits, hyphen, 2-20 characters), the name works like an employee's.</summary>
 public static partial class ProjectPolicy
 {
-    public const int CodeMaxLength = 20;
-    public const int NameMaxLength = 200;
+    private const int CodeMaxLength = 20;
+    private const int NameMaxLength = 200;
 
     /// <summary>Code from a path or a request: trimmed and upper-cased ("prj-a" = "PRJ-A").</summary>
     public static string NormalizeCode(string? code) => code?.Trim().ToUpperInvariant() ?? "";

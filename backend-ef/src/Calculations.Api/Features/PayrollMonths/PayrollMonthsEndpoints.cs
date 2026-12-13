@@ -6,7 +6,7 @@ internal sealed class PayrollMonthsEndpoints : IEndpointGroup
 {
     public void Map(IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/payroll-months").WithTags("Payroll months");
+        var group = app.MapGroup("").WithTags("Payroll months");
         GetPayrollMonths.Map(group);
         GetPayrollMonthLog.Map(group);
         ClosePayrollMonth.Map(group);

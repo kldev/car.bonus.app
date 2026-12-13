@@ -1,3 +1,4 @@
+using Calculations.Api.Common;
 using Calculations.Api.Persistence;
 using Calculations.Domain;
 using Mediator;
@@ -13,7 +14,10 @@ public static class GetPayrollMonths
     public sealed record Item(YearMonth Month, bool Closed, DateTime? ClosedAt, string? ClosedBy, long EmployeeCount, decimal TotalEur);
 
     internal static void Map(RouteGroupBuilder group) =>
-        group.MapGet("", Endpoint).WithName("Get payroll months").WithSummary("Payroll months with state and total");
+        group
+            .MapGet(ApiEndpoints.PayrollMonths.List, Endpoint)
+            .WithName("Get payroll months")
+            .WithSummary("Payroll months with state and total");
 
     private static async Task<Ok<IReadOnlyList<Item>>> Endpoint(ISender sender, CancellationToken ct) =>
         TypedResults.Ok(await sender.Send(new Query(), ct));

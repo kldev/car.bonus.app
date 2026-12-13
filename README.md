@@ -163,8 +163,8 @@ docker compose -f showcase-ef/docker-compose.yml up -d --build --wait
 Bazę `hrnet`, schemat i dane z artykułu zakłada backend przy starcie (migracje EF). Obraz `aspnet` działa jako
 użytkownik bez roota, a `HEALTHCHECK` woła samą aplikację (`--health-check`). Działa obok `showcase/`.
 
-backend-ef ma na razie bonus za auto i miesiące rozliczeniowe; pracowników, projektów, przypisań i stanu auta
-jeszcze nie (zwracają 404), więc we froncie działają zakładki **Wynik miesiąca** i **Historia**.
+backend-ef ma to samo API co Quarkus, więc we froncie działają wszystkie zakładki. Te same żądania puszczone na
+oba backendy (99 kroków, czysta baza) dają identyczne kody, treść JSON i nagłówki `Location`.
 
 ### Praca nad kodem: wymagania
 

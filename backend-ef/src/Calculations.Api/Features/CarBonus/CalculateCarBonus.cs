@@ -24,7 +24,7 @@ public static class CalculateCarBonus
         : ICommand<Result<IReadOnlyList<CarBonusMonthItem>>>;
 
     internal static void Map(RouteGroupBuilder group) =>
-        group.MapPost("/calculate", Endpoint).WithName("Calculate car bonus").WithSummary("Calculate and save a month");
+        group.MapPost(ApiEndpoints.CarBonus.Calculate, Endpoint).WithName("Calculate car bonus").WithSummary("Calculate and save a month");
 
     private static async Task<Results<Ok<IReadOnlyList<CarBonusMonthItem>>, ProblemResult>> Endpoint(
         string month,

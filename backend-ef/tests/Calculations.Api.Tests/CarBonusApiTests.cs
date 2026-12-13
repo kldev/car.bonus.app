@@ -1,4 +1,5 @@
 using System.Net;
+using Calculations.Api.Common;
 
 namespace Calculations.Api.Tests;
 
@@ -16,20 +17,24 @@ public sealed class CarBonusApiTests(ApiFactory api)
     [Fact]
     public async Task Preview_of_annas_december_has_21_days_at_6_and_saves_nothing()
     {
-        var days = await (await _client.GetAsync("/api/car-bonus/2026-12/preview?employeeId=1", Ct)).ReadAsync(HttpStatusCode.OK);
+        var days = await (await _client.GetAsync(ApiEndpoints.CarBonus.PreviewOf("2026-12") + "?employeeId=1", Ct)).ReadAsync(
+            HttpStatusCode.OK
+        );
 
         Assert.Equal(21, days.GetArrayLength());
         Assert.Equal("2026-12-01", days[0].Text("date"));
         Assert.Equal("OWN_CAR", days[0].Text("carCode"));
         Assert.Equal("6.00", days[0].Text("amountEur"));
-        var saved = await (await _client.GetAsync("/api/car-bonus/2026-12", Ct)).ReadAsync(HttpStatusCode.OK);
+        var saved = await (await _client.GetAsync(ApiEndpoints.CarBonus.MonthOf("2026-12"), Ct)).ReadAsync(HttpStatusCode.OK);
         Assert.Equal(0, saved.GetArrayLength());
     }
 
     [Fact]
     public async Task Calculating_november_gives_anna_100_bartek_12_celina_0_and_no_darek()
     {
-        var result = await (await _client.PostAsync("/api/car-bonus/2026-11-15/calculate", null, Ct)).ReadAsync(HttpStatusCode.OK);
+        var result = await (await _client.PostAsync(ApiEndpoints.CarBonus.CalculateOf("2026-11-15"), null, Ct)).ReadAsync(
+            HttpStatusCode.OK
+        );
 
         Assert.Equal(["1", "2", "3"], result.Texts("employeeId"));
         Assert.Equal(["Anna", "Bartek", "Celina"], result.Texts("fullName"));
@@ -41,7 +46,7 @@ public sealed class CarBonusApiTests(ApiFactory api)
         Assert.Equal("false", result[0].Text("closed"));
         Assert.Equal("2026-11", result[0].Text("month"));
 
-        var days = await (await _client.GetAsync("/api/car-bonus/2026-11/employees/2/days", Ct)).ReadAsync(HttpStatusCode.OK);
+        var days = await (await _client.GetAsync(ApiEndpoints.CarBonus.DaysOf("2026-11", 2), Ct)).ReadAsync(HttpStatusCode.OK);
         Assert.Equal(20, days.GetArrayLength());
         Assert.Equal("2026-11-02", days[0].Text("date"));
         Assert.Equal("5.00", days[0].Text("amountEur"));
@@ -49,42 +54,55 @@ public sealed class CarBonusApiTests(ApiFactory api)
         Assert.Equal("-3.00", days[19].Text("amountEur"));
 
         // recalculating replaces the result: same rows, no duplicated days
-        var again = await (await _client.PostAsync("/api/car-bonus/2026-11/calculate", null, Ct)).ReadAsync(HttpStatusCode.OK);
+        var again = await (await _client.PostAsync(ApiEndpoints.CarBonus.CalculateOf("2026-11"), null, Ct)).ReadAsync(HttpStatusCode.OK);
         Assert.Equal(["100.00", "12.00", "0.00"], again.Texts("totalEur"));
-        var daysAgain = await (await _client.GetAsync("/api/car-bonus/2026-11/employees/2/days", Ct)).ReadAsync(HttpStatusCode.OK);
+        var daysAgain = await (await _client.GetAsync(ApiEndpoints.CarBonus.DaysOf("2026-11", 2), Ct)).ReadAsync(HttpStatusCode.OK);
         Assert.Equal(20, daysAgain.GetArrayLength());
     }
 
     [Fact]
     public async Task A_closed_month_refuses_changes_until_it_is_reopened_with_a_reason()
     {
-        var calculated = await (await _client.PostAsync("/api/car-bonus/2026-10/calculate", null, Ct)).ReadAsync(HttpStatusCode.OK);
+        var calculated = await (await _client.PostAsync(ApiEndpoints.CarBonus.CalculateOf("2026-10"), null, Ct)).ReadAsync(
+            HttpStatusCode.OK
+        );
         var total = calculated
             .EnumerateArray()
             .Sum(e => decimal.Parse(e.Text("totalEur"), System.Globalization.CultureInfo.InvariantCulture));
-        Assert.Equal(HttpStatusCode.NoContent, (await _client.PostAsync("/api/payroll-months/2026-10/close", null, Ct)).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.NoContent,
+            (await _client.PostAsync(ApiEndpoints.PayrollMonths.CloseOf("2026-10"), null, Ct)).StatusCode
+        );
 
-        await (await _client.PostAsync("/api/car-bonus/2026-10/calculate", null, Ct)).ProblemAsync(
+        await (await _client.PostAsync(ApiEndpoints.CarBonus.CalculateOf("2026-10"), null, Ct)).ProblemAsync(
             HttpStatusCode.Conflict,
             "payroll_month.closed"
         );
-        await (await _client.PostAsync("/api/payroll-months/2026-10/close", null, Ct)).ProblemAsync(
+        await (await _client.PostAsync(ApiEndpoints.PayrollMonths.CloseOf("2026-10"), null, Ct)).ProblemAsync(
             HttpStatusCode.Conflict,
             "payroll_month.already_closed"
         );
-        await (await _client.PostJsonAsync("/api/payroll-months/2026-10/reopen", new { reason = "bo tak" })).ProblemAsync(
+        await (await _client.PostJsonAsync(ApiEndpoints.PayrollMonths.ReopenOf("2026-10"), new { reason = "bo tak" })).ProblemAsync(
             HttpStatusCode.BadRequest,
             "payroll_month.reopen_reason_required"
         );
-        var month = await (await _client.GetAsync("/api/car-bonus/2026-10", Ct)).ReadAsync(HttpStatusCode.OK);
+        var month = await (await _client.GetAsync(ApiEndpoints.CarBonus.MonthOf("2026-10"), Ct)).ReadAsync(HttpStatusCode.OK);
         Assert.Equal("true", month[0].Text("closed"));
 
-        var reopened = await _client.PostJsonAsync("/api/payroll-months/2026-10/reopen", new { reason = "Korekta: przeliczenie Anny" });
+        var reopened = await _client.PostJsonAsync(
+            ApiEndpoints.PayrollMonths.ReopenOf("2026-10"),
+            new { reason = "Korekta: przeliczenie Anny" }
+        );
         Assert.Equal(HttpStatusCode.NoContent, reopened.StatusCode);
-        await (await _client.PostAsync("/api/car-bonus/2026-10/calculate?employeeId=1", null, Ct)).ReadAsync(HttpStatusCode.OK);
-        Assert.Equal(HttpStatusCode.NoContent, (await _client.PostAsync("/api/payroll-months/2026-10/close", null, Ct)).StatusCode);
+        await (await _client.PostAsync(ApiEndpoints.CarBonus.CalculateOf("2026-10") + "?employeeId=1", null, Ct)).ReadAsync(
+            HttpStatusCode.OK
+        );
+        Assert.Equal(
+            HttpStatusCode.NoContent,
+            (await _client.PostAsync(ApiEndpoints.PayrollMonths.CloseOf("2026-10"), null, Ct)).StatusCode
+        );
 
-        var log = await (await _client.GetAsync("/api/payroll-months/2026-10/log", Ct)).ReadAsync(HttpStatusCode.OK);
+        var log = await (await _client.GetAsync(ApiEndpoints.PayrollMonths.LogOf("2026-10"), Ct)).ReadAsync(HttpStatusCode.OK);
         Assert.Equal(["calculated", "closed", "reopened", "calculated", "closed"], log.Texts("action"));
         var summary =
             $"pracowników: {calculated.GetArrayLength()}, suma EUR: {total.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}";
@@ -92,7 +110,7 @@ public sealed class CarBonusApiTests(ApiFactory api)
         Assert.Equal("Korekta: przeliczenie Anny", log[2].Text("detail"));
         Assert.Equal("pracowników: 1, tylko employee_id = 1", log[3].Text("detail"));
 
-        var months = await (await _client.GetAsync("/api/payroll-months", Ct)).ReadAsync(HttpStatusCode.OK);
+        var months = await (await _client.GetAsync(ApiEndpoints.PayrollMonths.List, Ct)).ReadAsync(HttpStatusCode.OK);
         var october = months.EnumerateArray().Single(m => m.Text("month") == "2026-10");
         Assert.Equal("true", october.Text("closed"));
         Assert.Equal("app", october.Text("closedBy"));
@@ -101,7 +119,7 @@ public sealed class CarBonusApiTests(ApiFactory api)
     [Fact]
     public async Task Reopen_body_rules_answer_like_the_quarkus_validator()
     {
-        var response = await _client.PostJsonAsync("/api/payroll-months/2026-09/reopen", new { });
+        var response = await _client.PostJsonAsync(ApiEndpoints.PayrollMonths.ReopenOf("2026-09"), new { });
         var body = await response.ReadAsync(HttpStatusCode.BadRequest);
 
         Assert.Equal("Constraint Violation", body.Text("title"));
@@ -112,21 +130,24 @@ public sealed class CarBonusApiTests(ApiFactory api)
     [Fact]
     public async Task A_missing_calendar_refuses_with_422_and_leaves_no_payroll_month()
     {
-        await (await _client.PostAsync("/api/car-bonus/2036-01/calculate", null, Ct)).ProblemAsync(
+        await (await _client.PostAsync(ApiEndpoints.CarBonus.CalculateOf("2036-01"), null, Ct)).ProblemAsync(
             HttpStatusCode.UnprocessableEntity,
             "car_bonus.calendar_missing"
         );
 
         // the refusal rolled back the payroll month row created at the start of the calculation
-        var months = await (await _client.GetAsync("/api/payroll-months", Ct)).ReadAsync(HttpStatusCode.OK);
+        var months = await (await _client.GetAsync(ApiEndpoints.PayrollMonths.List, Ct)).ReadAsync(HttpStatusCode.OK);
         Assert.DoesNotContain("2036-01", months.Texts("month"));
     }
 
     [Fact]
     public async Task Bad_month_and_never_calculated_month_are_refused()
     {
-        await (await _client.GetAsync("/api/car-bonus/listopad", Ct)).ProblemAsync(HttpStatusCode.BadRequest, "month.invalid");
-        await (await _client.PostAsync("/api/payroll-months/2027-01/close", null, Ct)).ProblemAsync(
+        await (await _client.GetAsync(ApiEndpoints.CarBonus.MonthOf("listopad"), Ct)).ProblemAsync(
+            HttpStatusCode.BadRequest,
+            "month.invalid"
+        );
+        await (await _client.PostAsync(ApiEndpoints.PayrollMonths.CloseOf("2027-01"), null, Ct)).ProblemAsync(
             HttpStatusCode.Conflict,
             "payroll_month.not_calculated"
         );
