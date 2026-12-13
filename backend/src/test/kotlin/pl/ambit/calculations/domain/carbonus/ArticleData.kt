@@ -26,11 +26,11 @@ object ArticleData {
         .toList()
 
     val assignments = listOf(
-        Assignment(ANNA, d("2026-10-01"), null),
-        Assignment(BARTEK, d("2026-11-01"), d("2026-11-20")),
-        Assignment(BARTEK, d("2026-11-10"), null),
-        Assignment(CELINA, d("2026-11-09"), d("2026-11-13")),
-        Assignment(DAREK, d("2026-09-01"), d("2026-10-31")),
+        Assignment(ANNA, "PRJ-A", d("2026-10-01"), null),
+        Assignment(BARTEK, "PRJ-B", d("2026-11-01"), d("2026-11-20")),
+        Assignment(BARTEK, "PRJ-C", d("2026-11-10"), null),
+        Assignment(CELINA, "PRJ-B", d("2026-11-09"), d("2026-11-13")),
+        Assignment(DAREK, "PRJ-A", d("2026-09-01"), d("2026-10-31")),
     )
 
     val carChanges = listOf(

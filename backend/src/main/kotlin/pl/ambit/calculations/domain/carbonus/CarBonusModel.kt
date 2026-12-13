@@ -14,8 +14,8 @@ internal val ZERO_EUR: BigDecimal = BigDecimal.ZERO.setScale(MONEY_SCALE)
 /** Dzień z dbo.calendar. */
 data class CalendarDay(val date: LocalDate, val isWorkingDay: Boolean)
 
-/** Przypisanie do projektu; daty włącznie, [endDate] null = bez końca. */
-data class Assignment(val employeeId: Int, val startDate: LocalDate, val endDate: LocalDate?) {
+/** Przypisanie do projektu (hr.assignments); daty włącznie, [endDate] null = bez końca. */
+data class Assignment(val employeeId: Int, val projectCode: String, val startDate: LocalDate, val endDate: LocalDate?) {
     init {
         require(endDate == null || !endDate.isBefore(startDate)) { "Assignment ends ($endDate) before it starts ($startDate)" }
     }
