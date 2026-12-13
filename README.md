@@ -127,7 +127,26 @@ Każde przeliczenie, zamknięcie i otwarcie trafia do `hr.payroll_month_log` (kt
 
 ## Uruchomienie
 
-### Wymagania
+### Showcase: wszystko w Dockerze
+
+Bez JDK i Node na hoście - wystarczy Docker:
+
+```bash
+docker compose -f showcase/docker-compose.yml up -d --build --wait
+```
+
+| Adres | Co |
+|---|---|
+| <http://localhost:8090> | front (nginx, `/api` przekazywane do backendu) |
+| <http://localhost:8091/q/swagger-ui> | Swagger UI backendu |
+
+Compose buduje backend (Gradle w kontenerze JDK 25, jar z danymi demo i Swagger UI) i front (Vite w Node 24,
+serwowany przez nginx), stawia SQL Server bez wolumenu i zakłada bazę `erp`; Flyway robi schemat i dane z
+artykułu przy starcie backendu. Po zbudowaniu obrazów `up --wait` trwa ok. 10 s. `docker compose -f
+showcase/docker-compose.yml down` usuwa wszystko - następne `up` zaczyna od czystej bazy. Porty i hasło: `showcase/.env`
+(wzór w `.env-sample`).
+
+### Praca nad kodem: wymagania
 
 - **JDK 25** - Gradle bierze go przez toolchain (`jvmToolchain(25)`), sam Gradle może startować na innym JDK.
 - **Docker** (Docker Desktop na Windows) - baza w compose i kontener SQL Servera w testach.

@@ -1,0 +1,8 @@
+# kontekst = backend/; do obrazu tylko źródła i wrapper (zastępuje backend/.dockerignore, który wpuszcza tylko build/)
+*
+!gradlew
+!settings.gradle.kts
+!build.gradle.kts
+!gradle.properties
+!gradle/
+!src/

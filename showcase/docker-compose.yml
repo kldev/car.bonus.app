@@ -1,0 +1,68 @@
+# Showcase: cała aplikacja w kontenerach - SQL Server, backend (Quarkus) i front (nginx), bez JDK i Node na hoście.
+# Uruchomienie z katalogu głównego repo:
+#   docker compose -f showcase/docker-compose.yml up -d --build
+# Front: http://localhost:8090 · Swagger UI: http://localhost:8091/q/swagger-ui
+# Baza bez wolumenu: każde `down` + `up` startuje od czystej bazy z danymi demo z artykułu.
+name: calculations-showcase
+
+x-db-env: &db-env
+  MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-Showcase_Calc2026}
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    environment:
+      <<: *db-env
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_MEMORY_LIMIT_MB: 2048
+    # szybki start: bez wolumenu (pliki systemowe z obrazu), healthcheck co 1 s w fazie startu
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -b -l 2 -Q 'SELECT 1' -o /dev/null"]
+      start_period: 60s
+      start_interval: 1s
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  # jednorazowo: baza erp; schemat i dane demo robi Flyway przy starcie backendu
+  db-init:
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *db-env
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        /opt/mssql-tools18/bin/sqlcmd -S db -U sa -P "$$MSSQL_SA_PASSWORD" -C -b
+        -Q "IF DB_ID(N'erp') IS NULL CREATE DATABASE [erp];"
+    restart: "no"
+
+  backend:
+    build:
+      context: ../backend
+      dockerfile: ../showcase/backend.Dockerfile
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      DB_URL: jdbc:sqlserver://db:1433;databaseName=erp;encrypt=false;sendStringParametersAsUnicode=false
+      DB_USER: sa
+      DB_PASSWORD: ${MSSQL_SA_PASSWORD:-Showcase_Calc2026}
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8091}:8080"
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: ../showcase/frontend.Dockerfile
+      additional_contexts:
+        showcase-config: .
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-8090}:8080"
