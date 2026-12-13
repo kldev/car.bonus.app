@@ -1,0 +1,45 @@
+# Plan projektu (lokalny, poza repo)
+plan/
+
+# Gradle / Maven
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+target/
+.kotlin/
+
+# Quarkus
+.quarkus/
+quarkus.log*
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Node / frontend
+node_modules/
+dist/
+.vite/
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
+.pnp.*
+*.tsbuildinfo
+
+# Środowisko / sekrety
+.env
+.env.*
+!.env-sample
+*.local
+
+# Logi
+*.log
+logs/
+plan/
