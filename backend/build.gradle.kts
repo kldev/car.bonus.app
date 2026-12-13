@@ -28,6 +28,8 @@ dependencies {
     implementation("io.quarkus:quarkus-jdbc-mssql")
     implementation("io.quarkus:quarkus-smallrye-openapi")
     implementation("io.quarkus:quarkus-kotlin")
+    // Jackson 3 (Quarkus 4): data class bez konstruktora bezargumentowego, wartości domyślne parametrów.
+    implementation("tools.jackson.module:jackson-module-kotlin")
     implementation("io.quarkus:quarkus-arc")
     testImplementation("io.quarkus:quarkus-junit")
     testImplementation("io.rest-assured:rest-assured")
@@ -53,5 +55,23 @@ kotlin {
     jvmToolchain(25)
     compilerOptions {
         javaParameters = true
+    }
+}
+
+// Dev Services dla SQL Servera (Quarkus 4.0.2) ustawiają kontenerowi cpuset 0..(availableProcessors-1) JVM testów.
+// Gdy Docker (Docker Desktop / WSL) ma mniej procesorów niż Windows, Docker odrzuca kontener
+// ("Requested CPUs are not available"). JVM testów widzi więc tyle procesorów, ile ma Docker.
+// Nadpisanie: -PtestCpus=<n>; bez Dockera albo przy błędzie `docker info` nic nie zmieniamy.
+val dockerCpus: Provider<String> = providers.gradleProperty("testCpus").orElse(
+    providers.exec {
+        commandLine("docker", "info", "--format", "{{.NCPU}}")
+        isIgnoreExitValue = true
+    }.standardOutput.asText.map { it.trim() },
+)
+
+tasks.test {
+    val cpus = runCatching { dockerCpus.get().toInt() }.getOrNull()
+    if (cpus != null && cpus in 1 until Runtime.getRuntime().availableProcessors()) {
+        jvmArgs("-XX:ActiveProcessorCount=$cpus")
     }
 }
